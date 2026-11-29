@@ -1,0 +1,302 @@
+[
+  {
+    "q": "What is a crowd according to the course? / ما هو الحشد وفقاً للدورة؟",
+    "a": [
+      "A single person / شخص واحد",
+      "A permanent building / مبنى ثابت",
+      "A security vehicle / مركبة أمنية",
+      "A temporary concentration of people / تجمّع مؤقت لأشخاص"
+    ],
+    "correct": 3
+  },
+  {
+    "q": "Why should crowd behavior be detected early? / لماذا يجب اكتشاف سلوك الحشود مبكراً؟",
+    "a": [
+      "To stop all events / إيقاف كل الفعاليات",
+      "To avoid communication / تجنّب التواصل",
+      "To prevent escalation / الحد من تفاقم الموقف",
+      "To increase waiting time / إطالة الانتظار"
+    ],
+    "correct": 2
+  },
+  {
+    "q": "What is a demonstration? / ما هو التظاهر؟",
+    "a": [
+      "A parking area / منطقة انتظار مركبات",
+      "A vehicle inspection / تفتيش مركبة",
+      "A crowd showing sympathy or disapproval / تجمّع يعبّر عن التأييد أو الاعتراض",
+      "A fire alarm / إنذار حريق"
+    ],
+    "correct": 2
+  },
+  {
+    "q": "What can a disaster trigger in a crowd? / ماذا يمكن أن تسبب الكارثة داخل الحشد؟",
+    "a": [
+      "Routine inspection / تفتيش روتيني",
+      "Panic and escape behavior / هلع ومحاولة مغادرة المكان",
+      "Normal shopping / تسوّق اعتيادي",
+      "Quiet parking / ركن المركبات بهدوء"
+    ],
+    "correct": 1
+  },
+  {
+    "q": "What is a casual crowd? / ما هو الحشد العارض؟",
+    "a": [
+      "A temporary assembly with little cohesion / تجمّع عابر ضعيف الترابط",
+      "A trained security team / فريق أمن مدرّب",
+      "A permanent organization / منظمة دائمة",
+      "A closed facility / منشأة مغلقة"
+    ],
+    "correct": 0
+  },
+  {
+    "q": "What can attract passersby to a small crowd? / ما الذي قد يجذب المارة إلى حشد صغير؟",
+    "a": [
+      "The snowballing effect / تزايد التجمع تدريجيًا / تأثير كرة الثلج",
+      "A locked gate / بوابة مغلقة",
+      "A fire extinguisher / طفاية حريق",
+      "A parking ticket / مخالفة وقوف"
+    ],
+    "correct": 0
+  },
+  {
+    "q": "Which factor can make people join a crowd for protection? / أي عامل قد يجعل الأشخاص ينضمون للحشد بحثاً عن الحماية؟",
+    "a": [
+      "Parking control / تنظيم الوقوف",
+      "Vehicle inspection / تفتيش المركبات",
+      "Fire detection / كشف الحريق",
+      "Feeling of security / الشعور بالأمان"
+    ],
+    "correct": 3
+  },
+  {
+    "q": "What can a dominant member influence in a crowd? / ما الذي يمكن أن يؤثر فيه العضو المسيطر داخل الحشد؟",
+    "a": [
+      "Vehicle fuel / وقود المركبات",
+      "Alarm batteries / بطاريات الإنذار",
+      "The thinking and behavior of others / طريقة تفكير الآخرين وسلوكهم",
+      "Building temperature / درجة حرارة المبنى"
+    ],
+    "correct": 2
+  },
+  {
+    "q": "What can happen when people lose personal identity in a crowd? / ماذا قد يحدث عند فقدان الفرد هويته الشخصية داخل الحشد؟",
+    "a": [
+      "They become security officers / يصبحون أفراد أمن",
+      "They stop communicating / يتوقفون عن التواصل",
+      "They may feel anonymous / قد يشعرون أن هويتهم غير ظاهرة",
+      "They always leave immediately / يغادرون فورًا دائمًا"
+    ],
+    "correct": 2
+  },
+  {
+    "q": "What is an important principle in crowd control? / ما أحد المبادئ المهمة في السيطرة على الحشود؟",
+    "a": [
+      "Blocking all exits / إغلاق جميع المخارج",
+      "Impartiality and courtesy / الحياد وحسن التعامل",
+      "Shouting continuously / الصراخ المتواصل",
+      "Ignoring everyone / تجاهل الجميع"
+    ],
+    "correct": 1
+  },
+  {
+    "q": "What should security monitor to maintain public order? / ماذا يجب على الأمن مراقبته للحفاظ على النظام العام؟",
+    "a": [
+      "Crowd behavior / سلوك الحشود",
+      "Office furniture / أثاث المكاتب",
+      "Vehicle color only / لون المركبات فقط",
+      "Weather reports only / تقارير الطقس فقط"
+    ],
+    "correct": 0
+  },
+  {
+    "q": "What is the purpose of diversion of attention? / ما الهدف من تشتيت انتباه الحشد؟",
+    "a": [
+      "Move focus away from a destructive goal / توجيه الانتباه بعيدًا عن السلوك المؤذي",
+      "Increase confrontation / تصعيد المواجهة",
+      "Close safe exits / إغلاق المخارج الآمنة",
+      "Create panic / إثارة الذعر"
+    ],
+    "correct": 0
+  },
+  {
+    "q": "Where can public-address messages be used? / أين يمكن استخدام رسائل مكبرات الصوت؟",
+    "a": [
+      "Inside a locked vehicle / داخل مركبة مغلقة",
+      "Under a vehicle / تحت مركبة",
+      "Only in offices / في المكاتب فقط",
+      "At the fringe of the crowd / عند أطراف الحشد"
+    ],
+    "correct": 3
+  },
+  {
+    "q": "What should security ensure about escape routes? / ماذا يجب أن يضمن الأمن بشأن مسارات الهروب؟",
+    "a": [
+      "They are hidden / أن تكون مخفية",
+      "They are used for storage / أن تُستخدم للتخزين",
+      "They are visible and open / أن تكون واضحة ومفتوحة",
+      "They are blocked / أن تكون معطّلة"
+    ],
+    "correct": 2
+  },
+  {
+    "q": "What should security provide to vulnerable people during panic? / ماذا يجب أن يقدم الأمن للفئات الضعيفة أثناء الذعر؟",
+    "a": [
+      "No assistance / عدم تقديم الدعم",
+      "Traffic tickets / مخالفات مرورية",
+      "Immediate first aid and support / الإسعاف الأولي والدعم اللازم حسب الحالة",
+      "More barriers / مزيد من الحواجز"
+    ],
+    "correct": 2
+  },
+  {
+    "q": "What should security personnel avoid showing during crowd panic? / ماذا يجب أن يتجنب رجال الأمن إظهاره أثناء ذعر الحشد؟",
+    "a": [
+      "Clear directions / التوجيه الواضح",
+      "Fear or panic / الخوف أو الهلع",
+      "Professionalism / المهنية",
+      "Calmness / الهدوء"
+    ],
+    "correct": 1
+  },
+  {
+    "q": "Why may recognized community leaders be useful? / لماذا قد يكون القادة المجتمعيون المقبولون مفيدين؟",
+    "a": [
+      "Their message may calm the crowd / قد تساعد رسالتهم في التهدئة",
+      "They replace all security / يحلّون محل كل أفراد الأمن",
+      "They close all exits / يغلقون جميع المخارج",
+      "They operate fire alarms / يشغّلون إنذارات الحريق"
+    ],
+    "correct": 0
+  },
+  {
+    "q": "What should staff include when reporting a queue that has stopped? / ماذا يذكر الموظف عند الإبلاغ عن توقف طابور؟",
+    "a": [
+      "Location, time and observed effect / المكان والوقت والأثر الملحوظ",
+      "Ticket price / سعر التذكرة",
+      "A guess about intent / تخمين النوايا",
+      "Event branding / هوية الفعالية"
+    ],
+    "correct": 0
+  },
+  {
+    "q": "Two staff members give conflicting directions. What comes first? / موظفان يعطيان توجيهين مختلفين. ما الخطوة الأولى؟",
+    "a": [
+      "Repeat both directions / تكرار التوجيهين",
+      "Choose at random / الاختيار عشوائيًا",
+      "Wait until the event ends / انتظار انتهاء الفعالية",
+      "Confirm the approved direction with the lead / تأكيد التوجيه المعتمد مع المسؤول"
+    ],
+    "correct": 3
+  },
+  {
+    "q": "What helps a visitor find an accessible route? / ما الذي يساعد الزائر في العثور على مسار ميسّر؟",
+    "a": [
+      "Unconfirmed directions / توجيه غير مؤكد",
+      "A reminder of the event name / تذكير باسم الفعالية",
+      "Clear directions to the available route / إرشادات واضحة للمسار المتاح",
+      "A copy of the ticket price / نسخة من سعر التذكرة"
+    ],
+    "correct": 2
+  },
+  {
+    "q": "What should a team confirm before the gates open? / ما الذي يؤكده الفريق قبل فتح الأبواب؟",
+    "a": [
+      "Social media statistics / إحصاءات التواصل الاجتماعي",
+      "The closing report only / تقرير الإغلاق فقط",
+      "Roles and the reporting channel / الأدوار وقناة الإبلاغ",
+      "The staff uniform colour only / لون زي الفريق فقط"
+    ],
+    "correct": 2
+  },
+  {
+    "q": "What belongs in a handover when crowding still needs follow-up? / ماذا يتضمن تسليم الوردية إذا كان التكدس يحتاج إلى متابعة؟",
+    "a": [
+      "A general impression without location / انطباع عام بلا موقع",
+      "Current observations and the next responsible person / الملاحظات الحالية والمسؤول عن المتابعة",
+      "Only the event logo / شعار الفعالية فقط",
+      "Only closed items / البلاغات المغلقة فقط"
+    ],
+    "correct": 1
+  },
+  {
+    "q": "People are struggling to move near a service point. What should staff do? / يجد الزوّار صعوبة في الحركة قرب نقطة خدمة. ماذا يفعل الفريق؟",
+    "a": [
+      "Inform the lead through the agreed channel / إبلاغ المسؤول عبر القناة المعتمدة",
+      "Wait for the shift to end / انتظار نهاية الوردية",
+      "Assume the cause and announce it / افتراض السبب وإعلانه",
+      "Ignore the change / تجاهل التغير"
+    ],
+    "correct": 0
+  },
+  {
+    "q": "Why should event teams coordinate their guidance? / لماذا تنسّق فرق الفعالية رسائل التوجيه؟",
+    "a": [
+      "To give visitors consistent directions / لتقديم توجيهات موحّدة للزوّار",
+      "To increase confusion / لزيادة الالتباس",
+      "To stop every movement / لإيقاف كل حركة",
+      "To replace training / للاستغناء عن التدريب"
+    ],
+    "correct": 0
+  },
+  {
+    "q": "What can a crowd-control plan include? / ماذا يمكن أن تتضمن خطة السيطرة على الحشود؟",
+    "a": [
+      "Only parking signs / علامات الوقوف فقط",
+      "Only vehicle fuel / وقود المركبات فقط",
+      "Only office keys / مفاتيح المكاتب فقط",
+      "Access control and emergency routes / تنظيم الدخول ومسارات الطوارئ"
+    ],
+    "correct": 3
+  },
+  {
+    "q": "What should security do before a special event? / ماذا يجب على الأمن فعله قبل الفعالية الخاصة؟",
+    "a": [
+      "Remove all signs / إزالة كل اللافتات",
+      "Close every route / إغلاق كل المسارات",
+      "Plan access and emergency arrangements / التخطيط للدخول وترتيبات الطوارئ",
+      "Ignore entrances / تجاهل المداخل"
+    ],
+    "correct": 2
+  },
+  {
+    "q": "What is an access-control policy intended to manage? / ما الذي تهدف سياسة التحكم بالدخول إلى إدارته؟",
+    "a": [
+      "Vehicle engine oil / زيت محرك المركبة",
+      "Office lighting only / إضاءة المكتب فقط",
+      "Who enters and how access is controlled / من يدخل وكيف يُنظّم الدخول",
+      "Fire temperature / درجة حرارة الحريق"
+    ],
+    "correct": 2
+  },
+  {
+    "q": "Why should security identify crowd categories? / لماذا يجب على الأمن تحديد أنواع الحشود؟",
+    "a": [
+      "To stop all events / إيقاف كل الفعاليات",
+      "To understand likely behavior and response needs / فهم السلوك المتوقع واحتياجات الاستجابة",
+      "To increase crowd size / زيادة حجم الحشد",
+      "To remove all signage / إزالة كل اللافتات"
+    ],
+    "correct": 1
+  },
+  {
+    "q": "What can emotional contagion do? / ماذا يمكن أن تفعل العدوى الانفعالية؟",
+    "a": [
+      "Spread emotions rapidly through a crowd / انتشار المشاعر بسرعة داخل الحشد",
+      "Stop communication / إيقاف التواصل",
+      "Reduce crowd size automatically / تقليل حجم الحشد تلقائيًا",
+      "Turn off alarms / إيقاف الإنذارات"
+    ],
+    "correct": 0
+  },
+  {
+    "q": "What is a key goal of crowd management? / ما الهدف الأساسي من إدارة الحشود؟",
+    "a": [
+      "Maintain safety and public order / الحفاظ على السلامة والنظام العام",
+      "Increase disorder / زيادة الاضطراب",
+      "Block evacuation / عرقلة الإخلاء",
+      "Create confrontation / افتعال المواجهة"
+    ],
+    "correct": 0
+  }
+]

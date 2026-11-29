@@ -1,6 +1,10 @@
 const { canAccessScreen } = require('./self-study-access');
 const crowdCurriculum = require('./crowd-course/curriculum');
 const crowdPreview = process.env.SI_DEPLOYMENT_ENV === 'staging';
+const crowdRegistrationEnabled = () => crowdPreview && trafficDatabaseMode() === 'staging' &&
+  process.env.CROWD_STAGING_REGISTRATION_ENABLED === 'true';
+const crowdCertificatesEnabled = () => crowdRegistrationEnabled() &&
+  process.env.CROWD_STAGING_CERTIFICATES_ENABLED === 'true';
 const { registerTrafficContent, publishedContent, otherStore } = require('./traffic-content-routes.js');
 const { withAllocation, createEnrollment, courseKeys } = require('./training-allocation.js');
 const {trafficDatabaseMode,trafficLearnerUrl,trafficRegistrationEnabled,trafficCertificatesEnabled}=require('./traffic-deployment');
@@ -275,7 +279,7 @@ const screensFor=(slug,row)=>{
   if(completeTraffic(row))return trafficCurriculum.sequence;
   return expandedTraffic(row)?trafficCurriculum.previousScreens:TRAFFIC_SCREENS;
 };
-const finalFor=slug=>slug===TRAFFIC_SLUG?TRAFFIC_FINAL_ASSESSMENT:(slug===FIRE_SLUG?FINAL_FIRE_ASSESSMENT:[]);
+const finalFor=slug=>slug===crowdCurriculum.slug&&crowdPreview?crowdCurriculum.finalAssessment:slug===TRAFFIC_SLUG?TRAFFIC_FINAL_ASSESSMENT:(slug===FIRE_SLUG?FINAL_FIRE_ASSESSMENT:[]);
 const validAnswerIndexes=answers=>answers.every(answer=>Number.isInteger(answer)&&answer>=0&&answer<4);
 // Only the new Traffic course randomizes final question order, deterministically
 // for each learner + attempt. Do not alter the existing Fire Safety question order.
@@ -332,6 +336,7 @@ const maxFinalAttempts=row=>row.courseSlug===TRAFFIC_SLUG&&!expandedTraffic(row)
 const trafficAvailable=()=>Boolean(trafficLearnerUrl());
 const trafficPilotAvailable=slug=>slug===crowdCurriculum.slug?crowdPreview:slug!==TRAFFIC_SLUG||trafficAvailable();
 const trafficCertificateEnabled=trafficCertificatesEnabled;
+const certificateEnabledFor=slug=>slug===crowdCurriculum.slug?crowdCertificatesEnabled():slug===TRAFFIC_SLUG?trafficCertificateEnabled():true;
 const screenFor=(row,id)=>screensFor(row.courseSlug,row).find(x=>x.id===id)||null;
 const moduleFor=id=>String(id).split('s')[0];
 
@@ -381,7 +386,8 @@ const { buildSelfStudyEmail, sendTrainingEmail } = require('./self-study-email.j
 
 async function sendAccessEmail({ to, name, course, token, enrollmentId, registrationAlias, row }) {
   const traffic = course.code === TRAFFIC_META.code;
-  const learner = traffic ? trafficLearnerUrl() : FRONTEND_URL;
+  const crowd = course.code === crowdCurriculum.meta.code;
+  const learner = crowd ? (crowdRegistrationEnabled() ? 'https://si-staging-ui.onrender.com/crowd-self-study.html' : '') : traffic ? trafficLearnerUrl() : FRONTEND_URL;
   if (!learner) return { sent: false, error: 'Self-study mail is not configured' };
   const url = new URL(learner);
   if (traffic) url.searchParams.set('course', TRAFFIC_SLUG);
@@ -418,7 +424,8 @@ const registerHandler=async(req,res)=>{
     const registrationNow=new Date();
     const b=req.body||{};
     const slug=clean(b.courseSlug,80)||FIRE_SLUG;
-    if(slug===crowdCurriculum.slug)return res.status(403).json({message:'Crowd Management registration is not open / التسجيل في دورة إدارة الحشود غير متاح حاليًا'});
+    if(slug===crowdCurriculum.slug&&!crowdRegistrationEnabled())return res.status(403).json({message:'Crowd Management registration is not open / التسجيل في دورة إدارة الحشود غير متاح حاليًا'});
+    if(slug===crowdCurriculum.slug&&b.consent!==true)return res.status(400).json({message:'Consent is required / يلزم تأكيد الموافقة'});
     if(slug===TRAFFIC_SLUG&&!trafficRegistrationEnabled())return res.status(403).json({message:'Traffic registration is disabled / التسجيل في دورة المرور غير متاح'});
     const course=COURSE_META[slug];
     if(!course)return res.status(400).json({message:'Self-study course not available'});
@@ -430,7 +437,7 @@ const registerHandler=async(req,res)=>{
     const {enrollment,magic,row}=await withAllocation(async (db,session)=>{
       const trainees=db.collection('trainees'), enrollments=db.collection('enrollments'), access=db.collection('selfstudyaccess');
       let trainee=await trainees.findOne({idNumber},{session});
-      if(trainee&&slug===TRAFFIC_SLUG){
+      if(trainee&&(slug===TRAFFIC_SLUG||slug===crowdCurriculum.slug)){
         if(String(trainee.email||'').trim().toLowerCase()!==email||trainee.idType!==idType)
           throw Object.assign(new Error('Registration could not be matched. Contact SI support. / تعذرت مطابقة التسجيل. تواصل مع دعم SI.'),{status:409});
       }else if(trainee){
@@ -538,7 +545,7 @@ const requestAccessHandler=async(req,res)=>{
     const courseSlug=requestedSlug&&COURSE_META[requestedSlug]?.code===enroll.courseId
       ? requestedSlug:Object.keys(COURSE_META).find(slug=>COURSE_META[slug].code===enroll.courseId);
     if(!courseSlug){diagnose('course_not_found');return res.json(generic);}
-    if(courseSlug===crowdCurriculum.slug||!trafficPilotAvailable(courseSlug)){diagnose('course_disabled');return res.json(generic);}
+    if((courseSlug===crowdCurriculum.slug&&!crowdRegistrationEnabled())||!trafficPilotAvailable(courseSlug)){diagnose('course_disabled');return res.json(generic);}
     if(courseSlug===TRAFFIC_SLUG){await resendTrafficLink(enrollmentId,email);return res.json(generic);}
     const course=COURSE_META[courseSlug];
     const row=await mongoose.connection.collection('selfstudyaccess').findOne({enrollmentId,courseSlug});
@@ -564,6 +571,7 @@ const exchangeHandler=async(req,res)=>{
     const c=mongoose.connection.collection('selfstudyaccess');
     const now=new Date(),tokenHash=sha(token);
     const row=await c.findOne({magicTokenHash:tokenHash,status:'active'});
+    if(req.body?.courseSlug===crowdCurriculum.slug&&row?.courseSlug!==crowdCurriculum.slug)return res.status(401).json({message:'Invalid Crowd Management access link'});
     if(row&&!trafficPilotAvailable(row.courseSlug))return res.status(403).json({message:'Traffic staging course is disabled'});
     if(!row||!row.magicTokenExpiresAt||new Date(row.magicTokenExpiresAt)<=now||row.magicUsedAt)return res.status(401).json({message:'Access link is invalid, expired, or already used. If you already activated the course, return to the course page; otherwise request a new access email.'});
     if(row.accessExpiresAt&&new Date(row.accessExpiresAt)<=now)return res.status(410).json({message:'The 5-day self-study access window has ended.'});
@@ -601,7 +609,7 @@ const meHandler=async(req,res)=>{
   const cumulative=q?Math.round(correct/q*100):0;
   const assessed=assessedFor(row);
   const completedAssessed=assessed.filter(s=>Number((p.screenScores||{})[s.id]?.score||0)>=80);
-  res.json({ok:true,enrollmentId:row.enrollmentId,course,...(expandedTraffic(row)?{initialAssessment:row.initialAssessment||null}:{}),...(row.courseSlug===TRAFFIC_SLUG?{lessons:screensFor(row.courseSlug,row).map(({id,kind,assessmentRequired})=>({id,moduleId:moduleFor(id),kind,assessmentRequired:assessmentRequired!==false}))}:{}),accessStartsAt:row.accessStartsAt,accessExpiresAt:row.accessExpiresAt,activeStudySeconds:Number(row.activeStudySeconds||0),activeStudyLimitSeconds:ACTIVE_STUDY_SECONDS,progress:p,cumulativeScore:cumulative,assessedScreens:assessed.length,completedAssessedScreens:completedAssessed.length,learningMastered:assessed.length>0&&completedAssessed.length===assessed.length,finalAttempts:Number(p.finalAttempts||0),attemptsRemaining:Math.max(0,maxFinalAttempts(row)-Number(p.finalAttempts||0)),finalBestScore:p.finalBestScore||null,finalPassed:!!p.finalPassed,feedbackSubmitted:!!p.feedbackSubmittedAt,certificateEnabled:row.courseSlug===TRAFFIC_SLUG?trafficCertificateEnabled():true,certificateId:p.certificateId||null});
+  res.json({ok:true,enrollmentId:row.enrollmentId,course,...(expandedTraffic(row)?{initialAssessment:row.initialAssessment||null}:{}),...(row.courseSlug===TRAFFIC_SLUG?{lessons:screensFor(row.courseSlug,row).map(({id,kind,assessmentRequired})=>({id,moduleId:moduleFor(id),kind,assessmentRequired:assessmentRequired!==false}))}:{}),accessStartsAt:row.accessStartsAt,accessExpiresAt:row.accessExpiresAt,activeStudySeconds:Number(row.activeStudySeconds||0),activeStudyLimitSeconds:ACTIVE_STUDY_SECONDS,progress:p,cumulativeScore:cumulative,assessedScreens:assessed.length,completedAssessedScreens:completedAssessed.length,learningMastered:assessed.length>0&&completedAssessed.length===assessed.length,finalAttempts:Number(p.finalAttempts||0),attemptsRemaining:Math.max(0,maxFinalAttempts(row)-Number(p.finalAttempts||0)),finalBestScore:p.finalBestScore||null,finalPassed:!!p.finalPassed,feedbackSubmitted:!!p.feedbackSubmittedAt,certificateEnabled:certificateEnabledFor(row.courseSlug),certificateId:p.certificateId||null});
 };
 
 const screenHandler=async(req,res)=>{
@@ -616,7 +624,7 @@ const screenHandler=async(req,res)=>{
     const edited=req.selfStudy.courseSlug===FIRE_SLUG
       ? await publishedContent(s.id, FIRE_SLUG)
       : completeTraffic(req.selfStudy)&&s.kind!=='unit-assessment' ? await publishedContent(s.id) : null;
-    res.json({id:s.id,moduleId:moduleFor(s.id),slide:s.slide||null,kind:s.kind,titleEn:edited?.titleEn??s.titleEn,titleAr:edited?.titleAr??s.titleAr,bodyEn:edited?.bodyEn??s.bodyEn,bodyAr:edited?.bodyAr??s.bodyAr,...(edited?{customImage:edited.image,imageAltAr:edited.imageAltAr,imageAltEn:edited.imageAltEn,diagram:edited.diagram}: {}),videoUrl:s.videoUrl||'',...(expandedTraffic(req.selfStudy)?{approvedVideo:!!s.approvedVideo,imageUrl:s.imageUrl||'',diagram:edited?.diagram??s.diagram,siteMap:s.siteMap,supplementalVideo:s.supplementalVideo}:{}),assessmentRequired:s.assessmentRequired!==false,questions:(s.questions||[]).map(q=>{const order=questionOrder(q,req.selfStudy.accessId||req.selfStudy.enrollmentId);return {q:q.q,options:order.map(i=>q.a[i])}})});
+    res.json({id:s.id,moduleId:moduleFor(s.id),slide:s.slide||null,kind:s.kind,...(req.selfStudy.courseSlug===crowdCurriculum.slug?{slides:s.slides||[]}:{}),titleEn:edited?.titleEn??s.titleEn,titleAr:edited?.titleAr??s.titleAr,bodyEn:edited?.bodyEn??s.bodyEn,bodyAr:edited?.bodyAr??s.bodyAr,...(edited?{customImage:edited.image,imageAltAr:edited.imageAltAr,imageAltEn:edited.imageAltEn,diagram:edited.diagram}: {}),videoUrl:s.videoUrl||'',...(expandedTraffic(req.selfStudy)?{approvedVideo:!!s.approvedVideo,imageUrl:s.imageUrl||'',diagram:edited?.diagram??s.diagram,siteMap:s.siteMap,supplementalVideo:s.supplementalVideo}:{}),assessmentRequired:s.assessmentRequired!==false,questions:(s.questions||[]).map(q=>{const order=questionOrder(q,req.selfStudy.accessId||req.selfStudy.enrollmentId);return {q:q.q,options:order.map(i=>q.a[i])}})});
   }catch(e){res.status(500).json({message:'Unable to load learning screen'});}
 };
 const screenAssessmentHandler=async(req,res)=>{
@@ -730,7 +738,7 @@ const finalHandler=async(req,res)=>{
       await enrollments.updateOne({enrollmentId:req.selfStudy.enrollmentId,selfStudy:true},{$set:{status:'completed',score:score,completedAt:new Date(),updatedAt:new Date()}});
       // Fire Safety keeps its existing certificate issuance behavior unchanged.
       // Traffic remains blocked until independent staging QR/certificate approval.
-      if(req.selfStudy.courseSlug!==TRAFFIC_SLUG||trafficCertificateEnabled()){
+      if(certificateEnabledFor(req.selfStudy.courseSlug)){
         try{
           const {issueForEnrollment}=require('./training-certificate-routes.js');
           const cert=await issueForEnrollment(req.selfStudy.enrollmentId);
@@ -740,7 +748,7 @@ const finalHandler=async(req,res)=>{
     }
     // Traffic-only: retain the issued certificate identifier in the self-study progress.
     // Leave legacy Fire Safety certificate persistence exactly as before.
-    if(req.selfStudy.courseSlug===TRAFFIC_SLUG&&certificateId)updated.certificateId=certificateId;
+    if([TRAFFIC_SLUG,crowdCurriculum.slug].includes(req.selfStudy.courseSlug)&&certificateId)updated.certificateId=certificateId;
     if(!versioned)await access.updateOne({_id:req.selfStudy._id},{$set:{progress:updated,updatedAt:new Date()}});
     if(versioned&&certificateId)await access.updateOne({_id:req.selfStudy._id},{$set:{'progress.certificateId':certificateId,updatedAt:new Date()}});
     res.json({ok:true,score,correct,total:finalBank.length,passed:score>=70||finalPassed,attempt:finalAttempts,attemptsRemaining:Math.max(0,maxFinalAttempts(req.selfStudy)-finalAttempts),bestScore:finalBestScore,certificateEligible:finalPassed,certificateId});
@@ -759,7 +767,7 @@ const certificateRetryHandler=async(req,res)=>{
     }
     const enrollment=await enrollments.findOne(enrollmentFilter);
     if(!enrollment||enrollment.status!=='completed')return res.status(409).json({message:'Completed self-study enrollment not found.'});
-    if(req.selfStudy.courseSlug===TRAFFIC_SLUG&&!trafficCertificateEnabled())return res.status(503).json({message:'Traffic certificate verification is pending safety approval. / شهادة المرور قيد الاعتماد.'});
+    if(!certificateEnabledFor(req.selfStudy.courseSlug))return res.status(503).json({message:'Course certificate issuance is disabled. / إصدار شهادة الدورة غير مفعّل.'});
     const {issueForEnrollment}=require('./training-certificate-routes.js');
     const cert=await issueForEnrollment(req.selfStudy.enrollmentId);
     if(!cert)return res.status(503).json({message:'Certificate is not available yet. Please try again later.'});

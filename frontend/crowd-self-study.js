@@ -1,0 +1,218 @@
+'use strict';
+
+const slug = 'crowd-management-event-security';
+const stagingHost = 'si-staging-ui.onrender.com';
+const api = 'https://si-avs-staging-test.onrender.com/api/self-study';
+const assetRoot = 'assets/crowd-course/';
+const storageKey = 'siCrowdStagingSession';
+const byId = id => document.getElementById(id);
+let token = '';
+let screens = [];
+let media;
+let learner;
+
+function node(tag, value, parent) {
+  const item = document.createElement(tag);
+  if (value) item.textContent = value;
+  parent?.append(item);
+  return item;
+}
+
+function status(value, error = false) {
+  byId('notice').textContent = value;
+  byId('notice').classList.toggle('error', error);
+}
+
+async function request(path, data) {
+  const headers = token ? { Authorization: 'Bearer ' + token } : {};
+  if (data !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await fetch(api + path, {
+    cache: 'no-store', headers,
+    ...(data === undefined ? {} : { method: 'POST', body: JSON.stringify(data) })
+  });
+  const result = await res.json();
+  if (!res.ok) throw new Error(result.message || 'تعذّر إكمال العملية / Request failed');
+  return result;
+}
+
+function run(task) {
+  return async event => {
+    event?.preventDefault();
+    const button = event?.submitter || event?.currentTarget;
+    if (button?.tagName === 'BUTTON') button.disabled = true;
+    try { await task(event); } catch (error) { status(error.message, true); }
+    finally { if (button?.tagName === 'BUTTON' && button.isConnected) button.disabled = false; }
+  };
+}
+
+function addButton(where, label, task) {
+  const button = node('button', label, where);
+  button.type = 'button';
+  button.addEventListener('click', run(task));
+  return button;
+}
+
+function image(where, file, alt) {
+  if (!file) return;
+  const picture = node('img', '', where);
+  picture.src = assetRoot + file;
+  picture.alt = alt;
+  picture.loading = 'lazy';
+}
+
+function addVideo(where, clip) {
+  if (!clip) return;
+  const video = node('video', '', where);
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = 'metadata';
+  video.src = assetRoot + clip.video;
+  for (const [lang, file] of Object.entries(clip.captions)) {
+    const track = node('track', '', video);
+    track.kind = 'captions';
+    track.srclang = lang;
+    track.label = lang === 'ar' ? 'العربية' : 'English';
+    track.src = assetRoot + file;
+    track.default = lang === 'ar';
+  }
+}
+
+function quiz(where, questions, submit) {
+  const form = node('form', '', where);
+  questions.forEach(({ q, options }, i) => {
+    const group = node('fieldset', '', form);
+    node('legend', q, group).dir = 'auto';
+    options.forEach((option, j) => {
+      const label = node('label', '', group);
+      const radio = node('input', '', label);
+      radio.type = 'radio';
+      radio.name = 'q' + i;
+      radio.value = j;
+      radio.required = true;
+      node('span', ' ' + option, label).dir = 'auto';
+    });
+  });
+  const button = node('button', 'إرسال الإجابات / Submit answers', form);
+  button.type = 'submit';
+  form.addEventListener('submit', run(async () => {
+    const data = new FormData(form);
+    await submit(questions.map((_, i) => Number(data.get('q' + i))));
+  }));
+}
+
+async function openScreen(id) {
+  const lesson = await request('/screens/' + encodeURIComponent(id));
+  const parent = byId('screen');
+  parent.replaceChildren();
+  node('h3', lesson.titleAr, parent);
+  node('p', lesson.titleEn, parent).dir = 'ltr';
+  lesson.slides.forEach((slide, i) => {
+    const frame = node('section', '', parent);
+    image(frame, media.lessons[id]?.[i], lesson.titleAr + ' / ' + lesson.titleEn);
+    const grid = node('div', '', frame);
+    grid.className = 'columns';
+    for (const [lang, points] of [['ar', slide.pointsAr], ['en', slide.pointsEn]]) {
+      const list = node('ul', '', grid);
+      list.lang = lang;
+      list.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      points.forEach(point => node('li', point, list));
+    }
+  });
+  if (!lesson.slides.length) {
+    node('p', lesson.bodyAr, parent);
+    node('p', lesson.bodyEn, parent).dir = 'ltr';
+  }
+  const scenario = {
+    cl2s2: 'queue-observation', cl3s1: 'visitor-guidance', cl5s1: 'accessible-event'
+  }[id];
+  addVideo(parent, media.scenarios[scenario]);
+  quiz(parent, lesson.questions, async answers => {
+    const result = await request('/screens/' + encodeURIComponent(id) + '/assessment', { answers });
+    status(result.passed
+      ? 'نجحت بنسبة ' + result.score + '٪ / Passed'
+      : 'نتيجتك ' + result.score + '٪. تحتاج إلى ٨٠٪ للمتابعة. / Try again.');
+    await refreshProgress(false);
+  });
+}
+
+async function openFinal() {
+  const data = await request('/final-assessment');
+  const parent = byId('screen');
+  parent.replaceChildren();
+  node('h3', 'الاختبار النهائي / Final assessment', parent);
+  quiz(parent, data.questions, async answers => {
+    const result = await request('/final-assessment', { answers, attempt: data.attempts });
+    status('نتيجة الاختبار النهائي / Final score: ' + result.score + '%');
+    parent.replaceChildren();
+    await refreshProgress(false);
+  });
+}
+
+async function refreshProgress(clear) {
+  learner = await request('/me');
+  if (learner.course?.code !== 'CRS-CROWD-001') throw new Error('رابط الدخول لدورة مختلفة / Link is for another course');
+  byId('registration').hidden = true;
+  byId('learning').hidden = false;
+  const progress = byId('progress');
+  progress.max = learner.assessedScreens;
+  progress.value = learner.completedAssessedScreens;
+  byId('progressText').textContent = progress.value + ' / ' + progress.max;
+  const navigation = byId('navigation');
+  navigation.replaceChildren();
+  if (clear) byId('screen').replaceChildren();
+  const scores = learner.progress?.screenScores || {};
+  screens.forEach((screen, index) => {
+    const button = addButton(navigation, screen.titleAr + ' / ' + screen.titleEn, () => openScreen(screen.id));
+    button.disabled = index > 0 && Number(scores[screens[index - 1].id]?.score || 0) < 80;
+  });
+  if (learner.learningMastered && !learner.finalPassed) {
+    addButton(navigation, 'الاختبار النهائي / Final assessment', openFinal);
+  }
+  if (learner.certificateId) node('p', 'رقم الشهادة / Certificate ID: ' + learner.certificateId, navigation);
+  else if (learner.finalPassed && learner.certificateEnabled) {
+    addButton(navigation, 'إصدار الشهادة / Issue certificate', async () => {
+      await request('/certificate', {});
+      await refreshProgress(false);
+    });
+  }
+}
+
+async function start() {
+  if (location.hostname !== stagingHost) {
+    status('هذه الصفحة مخصّصة لبيئة الاختبار. / This page is for staging.', true);
+    return;
+  }
+  const supplied = new URLSearchParams(location.hash.slice(1)).get('token');
+  if (supplied) history.replaceState(null, '', location.pathname + location.search);
+  const [outline, assets] = await Promise.all([
+    request('/courses/' + slug + '/screens'),
+    fetch(assetRoot + 'media.json').then(res => {
+      if (!res.ok) throw new Error('تعذّر تحميل الوسائط / Unable to load media');
+      return res.json();
+    })
+  ]);
+  screens = outline.screens;
+  media = assets;
+  byId('intro').hidden = false;
+  byId('registration').hidden = false;
+  status('بيئة الاختبار / Staging');
+  if (supplied) {
+    const result = await request('/session/exchange', { token: supplied, courseSlug: slug });
+    if (result.courseSlug !== slug) throw new Error('رابط الدخول لدورة مختلفة / Link is for another course');
+    sessionStorage.setItem(storageKey, result.sessionToken);
+  }
+  token = sessionStorage.getItem(storageKey) || '';
+  if (token) await refreshProgress(true);
+}
+
+byId('register').addEventListener('submit', run(async event => {
+  const fields = Object.fromEntries(new FormData(event.currentTarget));
+  const result = await request('/register', { ...fields, consent: fields.consent === 'on', courseSlug: slug });
+  status(result.message + ' — ' + result.enrollmentId);
+}));
+byId('recover').addEventListener('submit', run(async event => {
+  const fields = Object.fromEntries(new FormData(event.currentTarget));
+  const result = await request('/access/request', { ...fields, courseSlug: slug });
+  status(result.message);
+}));
+start().catch(error => status(error.message, true));

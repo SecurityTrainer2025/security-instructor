@@ -5,7 +5,32 @@
       {
         "id": "cl1s1",
         "title": "What makes a gathering a crowd?",
-        "slides": [],
+        "slides": [
+          {
+            "pointsAr": [
+              "الحشد مجموعة أشخاص يجمعهم مكان أو غرض أو حدث مشترك.",
+              "قد يتشكل التجمع تلقائيًا أو يكون مخططًا.",
+              "العدد وحده لا يصف مستوى الخطورة."
+            ],
+            "pointsEn": [
+              "A crowd brings people together around a place, purpose or event.",
+              "A gathering may form spontaneously or be planned.",
+              "Headcount alone does not describe the level of risk."
+            ]
+          },
+          {
+            "pointsAr": [
+              "راقب المساحة المتاحة وكثافة الحضور وسهولة الحركة.",
+              "انتبه للمناطق التي تتباطأ فيها الحركة أو تتقاطع المسارات.",
+              "دوّن ما تراه قبل تفسير سببه."
+            ],
+            "pointsEn": [
+              "Observe available space, crowd density and freedom of movement.",
+              "Notice where movement slows or routes intersect.",
+              "Record what you see before interpreting its cause."
+            ]
+          }
+        ],
         "questions": [
           {
             "q": "ما الذي يجمع أفراد الحشد؟ / What brings a crowd together?  ",
@@ -57,7 +82,26 @@
       {
         "id": "cl1s2",
         "title": "Establishing a baseline",
-        "slides": [],
+        "slides": [
+          {
+            "pointsAr": [
+              "خط الأساس وصف للحركة المعتادة في مكان ووقت محددين.",
+              "راقب الظروف المعتادة قبل أن تحكم على تغير جديد.",
+              "دوّن الوقت والمكان واتجاه الحركة.",
+              "قارن الملاحظة الحالية بالملاحظات السابقة في ظروف متشابهة.",
+              "صف التغير بعبارات واضحة وقابلة للتحقق.",
+              "شارك الملاحظات ذات الصلة مع المسؤول وفق قناة التواصل المعتمدة."
+            ],
+            "pointsEn": [
+              "A baseline describes typical movement at a particular place and time.",
+              "Observe typical conditions before judging a new change.",
+              "Record time, location and direction of movement.",
+              "Compare the current observation with earlier observations under similar conditions.",
+              "Describe the change in clear, verifiable terms.",
+              "Share relevant observations with the responsible lead through the agreed channel."
+            ]
+          }
+        ],
         "questions": [
           {
             "q": "ما المقصود بخط الأساس؟ / What is a baseline?  ",

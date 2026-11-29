@@ -49,4 +49,4 @@ const meta = {
   }))
 };
 
-module.exports = { slug, meta, sequence };
+module.exports = { slug, meta, sequence, finalAssessment: require('./final-assessment.json') };
