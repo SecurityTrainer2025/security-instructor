@@ -11,14 +11,15 @@ const commentSchema = new mongoose.Schema({
   body: { type: String, required: true, maxlength: 1200 },
   hidden: { type: Boolean, default: false },
   reports: { type: Number, default: 0 },
-  reportedAt: Date
+  reportedAt: Date,
+  editedByAdminAt: Date
 }, { timestamps: true });
 commentSchema.index({ slug: 1, hidden: 1, _id: -1 });
 commentSchema.index({ hidden: 1, reportedAt: -1, _id: -1 });
 const Comments = mongoose.model('ArticleComment', commentSchema);
 
 function publicComment(row) {
-  return { id: String(row._id), name: row.name, body: row.body, createdAt: row.createdAt };
+  return { id: String(row._id), name: row.name, body: row.body, createdAt: row.createdAt, editedByAdminAt: row.editedByAdminAt };
 }
 
 function registerArticleEngagement(app, Article, requireAdmin) {
@@ -107,11 +108,28 @@ function registerArticleEngagement(app, Article, requireAdmin) {
 
   app.patch('/api/admin/article-comments/:id', requireAdmin, async (req, res, next) => {
     try {
-      if (!mongoose.isObjectIdOrHexString(req.params.id) || typeof req.body?.hidden !== 'boolean') {
-        return res.sendStatus(400);
+      if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.sendStatus(400);
+      const fields = {};
+      if (typeof req.body?.hidden === 'boolean') fields.hidden = req.body.hidden;
+      if (Object.hasOwn(req.body || {}, 'body')) {
+        const body = typeof req.body.body === 'string' ? req.body.body.trim() : '';
+        if (!body || body.length > 1200) return res.sendStatus(400);
+        fields.body = body;
+        fields.editedByAdminAt = new Date();
       }
-      const result = await Comments.updateOne({ _id: req.params.id }, { $set: { hidden: req.body.hidden } });
+      if (!Object.keys(fields).length) return res.sendStatus(400);
+      const result = await Comments.updateOne({ _id: req.params.id }, { $set: fields });
       res.sendStatus(result.matchedCount ? 204 : 404);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.delete('/api/admin/article-comments/:id', requireAdmin, async (req, res, next) => {
+    try {
+      if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.sendStatus(400);
+      const result = await Comments.deleteOne({ _id: req.params.id });
+      res.sendStatus(result.deletedCount ? 204 : 404);
     } catch (error) {
       next(error);
     }

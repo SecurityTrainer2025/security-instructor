@@ -29,6 +29,11 @@
     body.style.overflowWrap = 'anywhere';
     body.textContent = row.body;
     card.append(name, body);
+    if (row.editedByAdminAt) {
+      const edited = document.createElement('small');
+      edited.textContent = 'Edited by administration / عُدّل بواسطة الإدارة';
+      card.append(edited, document.createElement('br'));
+    }
     return card;
   }
 
@@ -144,6 +149,22 @@
           await request('/api/admin/article-comments/' + row.id, send('PATCH', { hidden: !row.hidden }, auth()));
           await load();
         }));
+        const path = '/api/admin/article-comments/' + encodeURIComponent(row.id);
+        card.append(action('Edit and publish / تعديل ونشر', async () => {
+          const body = window.prompt('Edit comment / تعديل التعليق', row.body);
+          if (body === null) { await load(); return; }
+          await request(path, send('PATCH', { body, hidden: false }, auth()));
+          await load();
+        }));
+        card.append(action('Delete permanently / حذف نهائي', async () => {
+          if (!window.confirm('Delete this comment permanently? / هل تريد حذف التعليق نهائيًا؟')) {
+            await load();
+            return;
+          }
+          await request(path, { method: 'DELETE', headers: auth() });
+          selected = null;
+          await load();
+        }));
         list.append(card);
       }
       if (!before && !data.comments.length) list.textContent = 'No comments / لا توجد تعليقات';
@@ -166,5 +187,10 @@
     reported.onchange = clearSelection;
     moderation.ontoggle = () => { if (moderation.open) refresh(); };
     if (selected) moderation.open = true;
+    document.querySelector('[data-manage-comments]')?.addEventListener('click', () => {
+      moderation.open = true;
+      moderation.querySelector('summary').focus();
+      moderation.scrollIntoView({ block: 'start' });
+    });
   }
 })();
