@@ -1,0 +1,964 @@
+[
+  {
+    "id": "cl1",
+    "lessons": [
+      {
+        "id": "cl1s1",
+        "title": "What makes a gathering a crowd?",
+        "slides": [],
+        "questions": [
+          {
+            "q": "ما الذي يجمع أفراد الحشد؟ / What brings a crowd together?  ",
+            "a": [
+              "لون الملابس / Clothing colour",
+              "مكان أو غرض مشترك / A shared place or purpose",
+              "نوع التذكرة دائمًا / Always the same ticket type"
+            ],
+            "correct": 1
+          },
+          {
+            "q": "هل يمكن أن يتشكل التجمع بلا تخطيط مسبق؟ / Can a gathering form without prior planning?  ",
+            "a": [
+              "نعم / Yes",
+              "فقط بحضور مدرب / Only with an instructor",
+              "لا / No"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "ما الذي يكمل قراءة العدد؟ / What adds context to headcount?  ",
+            "a": [
+              "لون اللافتات فقط / Sign colour alone",
+              "اسم المنظم فقط / Organizer name alone",
+              "المساحة والكثافة والحركة / Space, density and movement"
+            ],
+            "correct": 2
+          },
+          {
+            "q": "أي ملاحظة تصف تغيرًا في الحركة؟ / Which observation describes a change in movement?  ",
+            "a": [
+              "الحضور يرتدون ألوانًا مختلفة / People wear different colours",
+              "الطابور توقف قرب المدخل / The queue stopped near the entrance",
+              "اسم الفعالية تغيّر / The event name changed"
+            ],
+            "correct": 1
+          },
+          {
+            "q": "ما الخطوة الأولى عند كتابة الملاحظة؟ / What is the first step when recording an observation?  ",
+            "a": [
+              "توثيق ما شوهد / Record what was seen",
+              "افتراض النية / Assume intent",
+              "تكرار إشاعة / Repeat a rumour"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      {
+        "id": "cl1s2",
+        "title": "Establishing a baseline",
+        "slides": [],
+        "questions": [
+          {
+            "q": "ما المقصود بخط الأساس؟ / What is a baseline?  ",
+            "a": [
+              "وصف نمط الحركة المعتاد / A description of typical movement",
+              "تخمين عدد الزوار غدًا / A guess about tomorrow’s attendance",
+              "اسم موقع الفعالية / The venue name"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "ما البيانات المفيدة في سجل الملاحظة؟ / What belongs in an observation log?  ",
+            "a": [
+              "الرأي الشخصي وحده / Personal opinion alone",
+              "الوقت والمكان والاتجاه / Time, location and direction",
+              "لون الزي وحده / Uniform colour alone"
+            ],
+            "correct": 1
+          },
+          {
+            "q": "متى تكون المقارنة أكثر فائدة؟ / When is comparison most useful?  ",
+            "a": [
+              "عندما تختلف الظروف تمامًا / When conditions are entirely different",
+              "عند غياب أي ملاحظات سابقة / When there are no earlier observations",
+              "عندما تتشابه ظروف الملاحظة / When observation conditions are comparable"
+            ],
+            "correct": 2
+          },
+          {
+            "q": "أي صياغة قابلة للتحقق؟ / Which note can be verified?  ",
+            "a": [
+              "توقف الطابور عند المدخل لمدة دقيقتين / The queue stopped at the entrance for two minutes",
+              "الجميع كانوا غاضبين / Everyone was angry",
+              "اليوم سيئ بكل المقاييس / Everything was bad today"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "مع من تشارك الملاحظة ذات الصلة؟ / Who should receive the relevant observation?  ",
+            "a": [
+              "أي حساب عام / Any public account",
+              "المسؤول عبر القناة المعتمدة / The responsible lead through the agreed channel",
+              "الزوار عشوائيًا / Random visitors"
+            ],
+            "correct": 1
+          }
+        ]
+      }
+    ],
+    "unitAssessment": [
+      {
+        "q": "ما الذي يميز جمهور عرض مجدول عن تجمع عابر؟ / What distinguishes a scheduled audience from a passing gathering?",
+        "a": [
+          "عدد الحضور وحده / Attendance alone",
+          "يجتمع الجمهور لحدث مخطط. / The audience gathers for a planned event.",
+          "لون التذاكر / Ticket colour"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "موقعان لهما العدد نفسه، وأحدهما أضيق. ماذا تقارن؟ / Two locations have the same headcount but one is narrower. What do you compare?",
+        "a": [
+          "المساحة والكثافة وسهولة الحركة. / Space, density and freedom of movement.",
+          "العدد الإجمالي فقط / Total headcount alone",
+          "أسماء الموظفين / Staff names"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "كيف تصف طابورًا تباطأ قرب المدخل؟ / How do you describe a queue slowing near the entrance?",
+        "a": [
+          "رأيك في الجمهور / Your opinion of the visitors",
+          "توقعات الفعالية القادمة / Predictions for the next event",
+          "اذكر مكان التباطؤ ووقته وما شوهد. / State where and when it slowed and what was observed."
+        ],
+        "correct": 2
+      },
+      {
+        "q": "ما أول معلومة تبحث عنها لتقييم تغير الحركة؟ / What information helps assess a change in movement?",
+        "a": [
+          "اسم الفعالية وحده / The event name alone",
+          "نمط الحركة المعتاد في ظروف مماثلة. / Typical movement under comparable conditions.",
+          "ألوان اللافتات / Sign colours"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "ما الذي يميز الملاحظة عن التفسير؟ / What distinguishes an observation from an interpretation?",
+        "a": [
+          "الملاحظة تصف ما شوهد، والتفسير يقترح السبب. / An observation records what was seen. An interpretation suggests why.",
+          "الملاحظة تفسر النية / An observation explains intent",
+          "كلاهما يعتمد على التخمين / Both depend on guessing"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "ما الذي يحتاجه المشرف لتحديد الملاحظة مكانيًا؟ / What does the supervisor need to locate the observation?",
+        "a": [
+          "اسم المورّد / The supplier name",
+          "عدد الورديات / The number of shifts",
+          "اسم المدخل أو وصف القطاع بوضوح. / The entrance name or a clear area description."
+        ],
+        "correct": 2
+      },
+      {
+        "q": "تغيّر اتجاه المشاة خلال عشر دقائق. ماذا تسجل؟ / Pedestrians changed direction over ten minutes. What do you log?",
+        "a": [
+          "سعر التذكرة / Ticket price",
+          "الوقت والمكان والاتجاه قبل التغير وبعده. / Time, place and direction before and after the change.",
+          "عنوان الفعالية فقط / Event title alone"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "لماذا نتحقق من ظروف المقارنة؟ / Why check comparison conditions?",
+        "a": [
+          "لأن اختلاف الوقت أو المكان أو نوع الحدث يمكن أن يغيّر النمط المعتاد. / Time, location and event type can change the usual pattern.",
+          "لأن الحركة ثابتة في كل الظروف / Because movement stays the same in all conditions",
+          "لتوقع نية كل زائر / To predict every visitor’s intent"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "ما الذي يجعل ملاحظة «الحركة سيئة» أكثر فائدة؟ / What makes the note “movement is poor” more useful?",
+        "a": [
+          "تكرار العبارة نفسها / Repeat the same statement",
+          "ترك الوقت والمكان فارغين / Leave time and location blank",
+          "وصف التغير المحدد ومكانه ووقته. / Describe the specific change, location and time."
+        ],
+        "correct": 2
+      },
+      {
+        "q": "كيف تُشارك ملاحظة تتطلب متابعة؟ / How do you share an observation that needs follow-up?",
+        "a": [
+          "انشرها في حساب عام / Post it on a public account",
+          "بلّغ المسؤول عبر القناة المتفق عليها بوقائع واضحة. / Give the responsible lead clear facts through the agreed channel.",
+          "اكتفِ باستنتاجك / Rely on your inference"
+        ],
+        "correct": 1
+      }
+    ]
+  },
+  {
+    "id": "cl2",
+    "lessons": [
+      {
+        "id": "cl2s1",
+        "title": "Why people gather",
+        "slides": [
+          {
+            "pointsAr": [
+              "الغرض من التجمع يساعدنا نتوقع أين قد يتوقف الناس أو يتحركوا.",
+              "جمهور المشاهدة يركز عادةً على عرض أو نقطة اهتمام.",
+              "جمهور الخدمة ينتظر الحصول على شيء مثل تذكرة أو وجبة.",
+              "قد يتجمع الناس للتعبير عن اهتمام أو رأي مشترك.",
+              "قد يتغيّر الغرض السائد مع انتهاء النشاط أو بدء نشاط آخر.",
+              "صف الحركة المشاهدة قبل أن تستنتج نوايا الأفراد."
+            ],
+            "pointsEn": [
+              "The purpose of a gathering helps us anticipate where people may stop or move.",
+              "Spectators typically focus on a performance or point of interest.",
+              "A service crowd waits for something such as a ticket or meal.",
+              "People may gather to express a shared interest or view.",
+              "The main purpose can change when one activity ends or another begins.",
+              "Describe observed movement before drawing conclusions about intent."
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "q": "ما فائدة معرفة الغرض من التجمع؟ / Why identify the gathering’s purpose?  ",
+            "a": [
+              "تفسير نوايا كل فرد / Determine every person’s intent",
+              "توقع مواضع التوقف والحركة / Anticipate stopping points and movement",
+              "معرفة السعة الدقيقة / Determine exact capacity"
+            ],
+            "correct": 1
+          },
+          {
+            "q": "أي مثال لحشد المشاهدة؟ / Which is an example of a spectator crowd?  ",
+            "a": [
+              "جمهور يتابع عرضًا / An audience watching a performance",
+              "طابور تذاكر / A ticket queue",
+              "طابور وجبات / A meal queue"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "أي مثال لتجمع حول خدمة؟ / Which group gathers for a service?  ",
+            "a": [
+              "جمهور يشاهد مباراة / Spectators watching a match",
+              "أشخاص يناقشون قضية عامة / People discussing a public issue",
+              "زوار ينتظرون استلام تذاكرهم / Visitors waiting to collect tickets"
+            ],
+            "correct": 2
+          },
+          {
+            "q": "هل قد يتغير غرض التجمع خلال الفعالية؟ / Can a gathering’s purpose change during an event?  ",
+            "a": [
+              "فقط إذا تغيّر مكان الفعالية / Only if the event moves",
+              "نعم، عند انتقال الناس إلى نشاط آخر / Yes, when people move to another activity",
+              "يظل الغرض ثابتًا / The purpose remains fixed"
+            ],
+            "correct": 1
+          },
+          {
+            "q": "ما الوصف القابل للتحقق؟ / Which statement is verifiable?  ",
+            "a": [
+              "توقف الزوار قرب منصة العرض / Visitors stopped near the stage",
+              "كل الزوار كانوا منزعجين / All visitors were annoyed",
+              "الجمهور أراد إثارة مشكلة / The crowd wanted to cause trouble"
+            ],
+            "correct": 0
+          }
+        ]
+      },
+      {
+        "id": "cl2s2",
+        "title": "How crowd movement changes",
+        "slides": [
+          {
+            "pointsAr": [
+              "الكثافة تصف عدد الناس بالنسبة للمساحة المتاحة.",
+              "اتجاه الحركة يوضح أين يتجه الجمهور ومتى تتقاطع المسارات.",
+              "سهولة الحركة تعني قدرة الشخص على التقدم والتوقف وتغيير الاتجاه.",
+              "قد يخفي إجمالي الحضور ازدحامًا موضعيًا.",
+              "سجّل التغير ومكانه ووقته، وقارنه بالملاحظة السابقة.",
+              "إذا استمر التكدس أو صَعُبت الحركة، بلّغ المسؤول وفق خطة الفعالية."
+            ],
+            "pointsEn": [
+              "Density describes the number of people relative to the available space.",
+              "Direction shows where people are going and when flows cross.",
+              "Ease of movement describes how freely people can move, stop and change direction.",
+              "Total attendance can hide local crowding.",
+              "Record the change, location and time and compare it with a previous observation.",
+              "If crowding persists or people struggle to move, inform the responsible lead in line with the event plan."
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "q": "بماذا تربط الكثافة عدد الأشخاص؟ / What does density relate headcount to?  ",
+            "a": [
+              "المساحة المتاحة / Available space",
+              "مدة العرض فقط / Show duration alone",
+              "اسم الفعالية / Event name"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "أي ملاحظة تصف اتجاه الحركة؟ / Which observation describes direction?  ",
+            "a": [
+              "ممر مغطى / A covered walkway",
+              "زوار يتجهون إلى المخرج / Visitors moving toward the exit",
+              "تذاكر ملونة / Coloured tickets"
+            ],
+            "correct": 1
+          },
+          {
+            "q": "أين يمكن أن يكون الازدحام شديدًا رغم انخفاض إجمالي الحضور؟ / Where can crowding be high despite low overall attendance?  ",
+            "a": [
+              "عند كل مقعد / At every seat",
+              "بالتساوي في كل الموقع / Equally across the venue",
+              "عند نقطة ضيقة يتجمع عندها الزوار / At a narrow point where visitors gather"
+            ],
+            "correct": 2
+          },
+          {
+            "q": "ما الذي تسجله عندما تتغير الحركة؟ / What do you record when movement changes?  ",
+            "a": [
+              "التغير والوقت والمكان / Change, time and location",
+              "اسم المنظم فقط / Organizer name alone",
+              "توقعك الشخصي وحده / Your expectation alone"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "ماذا تفعل لو استمر التكدس وأصبح التحرك صعبًا؟ / What do you do if crowding persists and movement becomes difficult?  ",
+            "a": [
+              "تنتظر انتهاء الحدث / Wait for the event to end",
+              "تُبلغ المسؤول حسب الخطة / Notify the responsible lead under the event plan",
+              "تحذف الملاحظة / Remove the observation"
+            ],
+            "correct": 1
+          }
+        ]
+      }
+    ],
+    "unitAssessment": [
+      {
+        "q": "توقف الحضور عند عرض مفاجئ. ما نوع التجمع في تلك اللحظة؟ / People stop to watch an unexpected performance. What is the gathering’s purpose at that moment?",
+        "a": [
+          "مشاهدة / Viewing",
+          "خدمة / Service",
+          "مغادرة / Leaving"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "انتهى العرض واتجه الجمهور لمنافذ الطعام. ما الذي تغير؟ / A show ends and attendees head to food stalls. What changed?",
+        "a": [
+          "مساحة المبنى / Building area",
+          "غرض التجمع / Purpose of the gathering",
+          "وقت افتتاح المكان / Venue opening time"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "مجموعة تستخدم المساحة للتعبير عن رأي مشترك. ما الوصف المناسب؟ / A group uses a space to express a shared view. Which description fits?",
+        "a": [
+          "جمهور خدمة / Service crowd",
+          "جمهور مشاهدة / Spectators",
+          "تجمع للتعبير / Expressive gathering"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "نفس عدد الأشخاص في ساحة مفتوحة وممر ضيق. ما المختلف؟ / The same number of people occupy an open square and a narrow walkway. What differs?",
+        "a": [
+          "المساحة والكثافة / Space and density",
+          "العدد الإجمالي / Headcount",
+          "عدد التذاكر / Ticket count"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "أي وصف يوضح تقاطع الحركة؟ / Which observation identifies crossing flows?",
+        "a": [
+          "تذاكر الفعالية مطبوعة / Tickets are printed",
+          "القادمون والمغادرون يتقاطعون عند الممر / Arriving and departing visitors cross in the walkway",
+          "موسيقى خافتة / Music is playing softly"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "تحرك الطابور بانتظام ثم توقف. ما أول مقارنة؟ / A queue moved steadily and then stopped. What comparison comes first?",
+        "a": [
+          "سعر التذاكر / Ticket prices",
+          "ألوان اللوحات / Sign colours",
+          "نمط الحركة قبل التوقف وبعده / Movement before and after the stop"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "أي عبارة تصلح لبلاغ ميداني؟ / Which statement is suitable for a staff report?",
+        "a": [
+          "تباطأت الحركة عند المدخل الشرقي منذ دقيقتين / Movement at the east entrance slowed two minutes ago",
+          "كل الناس غاضبون / Everyone is angry",
+          "السبب معروف للجميع / Everyone knows the reason"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "أي علامة تصف صعوبة الحركة؟ / Which sign describes difficulty moving?",
+        "a": [
+          "الإضاءة تغيّرت / The lighting changed",
+          "بعض الزوار لا يستطيعون التقدم أو تغيير اتجاههم بسهولة / Some visitors struggle to move forward or change direction",
+          "انتهت الموسيقى / The music stopped"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "لماذا يلزم رصد نقاط متعددة أثناء الفعالية؟ / Why observe more than one area of an event?",
+        "a": [
+          "لمعرفة رأي كل زائر / To know every visitor’s opinion",
+          "لتأكيد أن الحركة متطابقة / To confirm movement is identical",
+          "لأن الازدحام قد يتركز في منطقة محددة / Because crowding can be localized"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "تكدس ممتد قرب نقطة خدمة. ما القرار المناسب؟ / Persistent crowding develops near a service point. What action fits?",
+        "a": [
+          "إبلاغ المسؤول بمكانه ووقته وأثره على الحركة / Tell the responsible lead where, when and how movement is affected",
+          "انتظار انتهاء الوردية / Wait for the shift to end",
+          "إعلان تفسير غير مؤكد / Announce an unverified explanation"
+        ],
+        "correct": 0
+      }
+    ]
+  },
+  {
+    "id": "cl3",
+    "lessons": [
+      {
+        "id": "cl3s1",
+        "title": "التواصل وتهدئة المواقف / Communication and de-escalation",
+        "slides": [
+          {
+            "pointsAr": [
+              "خاطب الجمهور بلغة بسيطة.",
+              "اذكر الإجراء المطلوب والمكان.",
+              "استمع للسؤال وأجب عما تعرفه."
+            ],
+            "pointsEn": [
+              "Use plain language with visitors.",
+              "State the action and location.",
+              "Listen and answer with confirmed information."
+            ]
+          },
+          {
+            "pointsAr": [
+              "استخدم نبرة هادئة ومحترمة.",
+              "بلّغ المسؤول عن تكدس مستمر أو صعوبة في الحركة.",
+              "نسّق الرسائل مع بقية نقاط الخدمة."
+            ],
+            "pointsEn": [
+              "Use a calm, respectful tone.",
+              "Escalate persistent crowding or difficulty moving.",
+              "Coordinate messages across service points."
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "q": "ما الذي يسهّل فهم الرسالة؟ / What makes a message easier to understand?",
+            "a": [
+              "لغة بسيطة / Plain language",
+              "مصطلحات داخلية / Internal jargon",
+              "رسالة عن مكان بعيد / A message about a distant area"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "ماذا تتضمن رسالة التوجيه؟ / What belongs in a direction message?",
+            "a": [
+              "اسم كاتب الخطة فقط / Only the plan author’s name",
+              "موعد اجتماع الفريق / Staff meeting time",
+              "الإجراء والمكان / The action and location"
+            ],
+            "correct": 1
+          },
+          {
+            "q": "ماذا تقول إذا لم تعرف سبب التأخير؟ / What should you say if you do not know the cause of a delay?",
+            "a": [
+              "تفسير زائر آخر / Another visitor’s explanation",
+              "ما تأكدت منه فقط / Only what you have confirmed",
+              "سبب محتمل بصيغة مؤكدة / A possible cause stated as fact"
+            ],
+            "correct": 2
+          },
+          {
+            "q": "أي نبرة تناسب توجيه زائر منزعج؟ / What tone suits guidance for an upset visitor?",
+            "a": [
+              "هادئة ومحترمة / Calm and respectful",
+              "ساخرة / Sarcastic",
+              "مستعجلة ومبهمة / Rushed and unclear"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "متى يحتاج الموقف إلى إبلاغ المسؤول؟ / When should the lead be informed?",
+            "a": [
+              "عند نشر برنامج الغد / When tomorrow’s schedule is published",
+              "عند تغيير لون اللافتة / When a sign changes colour",
+              "عندما يستمر التكدس / When crowding persists"
+            ],
+            "correct": 1
+          }
+        ]
+      }
+    ],
+    "unitAssessment": [
+      {
+        "q": "ماذا تتضمن رسالة التوجيه؟ / What belongs in a direction message?",
+        "a": [
+          "اسم كاتب الخطة فقط / Only the plan author’s name",
+          "موعد اجتماع الفريق / Staff meeting time",
+          "الإجراء والمكان / The action and location"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "ماذا تقول إذا لم تعرف سبب التأخير؟ / What should you say if you do not know the cause of a delay?",
+        "a": [
+          "تفسير زائر آخر / Another visitor’s explanation",
+          "ما تأكدت منه فقط / Only what you have confirmed",
+          "سبب محتمل بصيغة مؤكدة / A possible cause stated as fact"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "أي نبرة تناسب توجيه زائر منزعج؟ / What tone suits guidance for an upset visitor?",
+        "a": [
+          "هادئة ومحترمة / Calm and respectful",
+          "ساخرة / Sarcastic",
+          "مستعجلة ومبهمة / Rushed and unclear"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "متى يحتاج الموقف إلى إبلاغ المسؤول؟ / When should the lead be informed?",
+        "a": [
+          "عند نشر برنامج الغد / When tomorrow’s schedule is published",
+          "عند تغيير لون اللافتة / When a sign changes colour",
+          "عندما يستمر التكدس / When crowding persists"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "ما فائدة توحيد الرسالة؟ / Why coordinate the message?",
+        "a": [
+          "زيادة عدد الإعلانات / Increase announcement volume",
+          "تغيير جدول كل فعالية / Change every event schedule",
+          "توحيد اتجاه الجمهور وفق الخطة / Keep directions consistent with the plan"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "وصلتك رسالتان باتجاهين مختلفين. ما الإجراء؟ / Two conflicting directions reach you. What is the appropriate action?",
+        "a": [
+          "تأكيد التوجيه المعتمد مع المسؤول / Confirm the approved direction with the lead",
+          "نشر الرسالتين للزوار / Publish both directions",
+          "اختيار واحدة عشوائيًا / Choose one at random"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "زائر لم يسمع الإعلان. ماذا تفعل؟ / A visitor did not hear the announcement. What should you do?",
+        "a": [
+          "تقديم موعد غير مؤكد / Offer an unconfirmed time",
+          "إعادة التوجيه بوضوح وهدوء / Repeat the direction clearly and calmly",
+          "لوم الزائر / Blame the visitor"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "أي وصف يساعد المسؤول على متابعة تكدس؟ / Which description helps the lead follow up on crowding?",
+        "a": [
+          "ذكر اسم الفعالية فقط / Name the event only",
+          "نقل تقييم شخصي عام / Relay a general personal opinion",
+          "تحديد موقعه ووقته وأثره على الحركة / Give location, time and effect on movement"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "متى تراجع رسالة سابقة؟ / When should previous guidance be reviewed?",
+        "a": [
+          "عندما يتغير المسار المعتمد / When the approved route changes",
+          "حسب لون الزي / According to uniform colour",
+          "بعد انتهاء الحدث فقط / Only after the event ends"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "ما الذي يسهّل فهم الرسالة؟ / What makes a message easier to understand?",
+        "a": [
+          "رسالة عن مكان بعيد / A message about a distant area",
+          "لغة بسيطة / Plain language",
+          "مصطلحات داخلية / Internal jargon"
+        ],
+        "correct": 1
+      }
+    ]
+  },
+  {
+    "id": "cl4",
+    "lessons": [
+      {
+        "id": "cl4s1",
+        "title": "تنسيق فرق الفعالية / Event team coordination",
+        "slides": [
+          {
+            "pointsAr": [
+              "سمِّ مسؤولًا لكل مهمة وموقع.",
+              "راجع خطة الحركة بإحاطة قصيرة قبل فتح الأبواب.",
+              "حدّد قناة الإبلاغ والمسؤول عن المتابعة."
+            ],
+            "pointsEn": [
+              "Assign a named lead for each task and area.",
+              "Review audience movement in a short briefing before opening.",
+              "Identify the reporting channel and the lead who follows up."
+            ]
+          },
+          {
+            "pointsAr": [
+              "اذكر المكان والوقت والأثر في البلاغ.",
+              "اطلب تأكيد الاستلام عندما يتطلب الموقف متابعة.",
+              "سلّم البلاغات المفتوحة عند تبديل الوردية."
+            ],
+            "pointsEn": [
+              "Include place, time and impact in reports.",
+              "Confirm receipt when an issue needs follow-up.",
+              "Hand over open issues when shifts change."
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "q": "كيف تمنع التداخل بين الأدوار؟ / How can roles be clarified?",
+            "a": [
+              "تحديد مسؤول لكل مهمة / Assign a lead to each task",
+              "تكليف الجميع بالمهمة نفسها / Assign everyone the same task",
+              "ترك توزيع العمل لآخر دقيقة / Leave allocation until the last minute"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "متى تراجع توزيع مهام البداية؟ / When should opening roles be reviewed?",
+            "a": [
+              "بعد مغادرة الجمهور / After people leave",
+              "عند إعداد تقرير الإغلاق / During the closing report",
+              "قبل فتح الأبواب / Before opening"
+            ],
+            "correct": 1
+          },
+          {
+            "q": "أين تُرسل ملاحظة تحتاج متابعة؟ / Where should a follow-up observation go?",
+            "a": [
+              "إلى أي زائر / To any visitor",
+              "إلى المسؤول عبر القناة المعتمدة / To the lead through the agreed channel",
+              "إلى حساب عام / To a public account"
+            ],
+            "correct": 2
+          },
+          {
+            "q": "أي معلومة تساعد الفريق على تحديد التغير؟ / What helps the team locate a change?",
+            "a": [
+              "المكان والوقت والأثر / Place, time and impact",
+              "لون التذكرة فقط / Ticket colour alone",
+              "الرأي الشخصي / Personal opinion"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "كيف تعرف أن البلاغ وصل؟ / How do you know a report was received?",
+            "a": [
+              "تحذف البلاغ / Delete the report",
+              "تفترض أنه وصل / Assume it arrived",
+              "تطلب تأكيد الاستلام / Ask for acknowledgement"
+            ],
+            "correct": 1
+          }
+        ]
+      }
+    ],
+    "unitAssessment": [
+      {
+        "q": "متى تراجع توزيع مهام البداية؟ / When should opening roles be reviewed?",
+        "a": [
+          "بعد مغادرة الجمهور / After people leave",
+          "عند إعداد تقرير الإغلاق / During the closing report",
+          "قبل فتح الأبواب / Before opening"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "أين تُرسل ملاحظة تحتاج متابعة؟ / Where should a follow-up observation go?",
+        "a": [
+          "إلى أي زائر / To any visitor",
+          "إلى المسؤول عبر القناة المعتمدة / To the lead through the agreed channel",
+          "إلى حساب عام / To a public account"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "أي معلومة تساعد الفريق على تحديد التغير؟ / What helps the team locate a change?",
+        "a": [
+          "المكان والوقت والأثر / Place, time and impact",
+          "لون التذكرة فقط / Ticket colour alone",
+          "الرأي الشخصي / Personal opinion"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "كيف تعرف أن البلاغ وصل؟ / How do you know a report was received?",
+        "a": [
+          "تحذف البلاغ / Delete the report",
+          "تفترض أنه وصل / Assume it arrived",
+          "تطلب تأكيد الاستلام / Ask for acknowledgement"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "ماذا تسلّم عند تبديل الوردية؟ / What should be handed over at a shift change?",
+        "a": [
+          "البلاغات المغلقة وحدها / Closed issues alone",
+          "ملاحظات بلا وقت أو مكان / Notes without time or location",
+          "البلاغات المفتوحة والمتابعة المطلوبة / Open issues and next actions"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "تعذر الوصول إلى المسؤول المباشر. ما المرجع؟ / The direct lead is unavailable. What should you consult?",
+        "a": [
+          "مسار التصعيد المتفق عليه / The agreed escalation route",
+          "قائمة حضور الجمهور / The attendance list",
+          "جدول الإعلان / The announcement schedule"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "متى توضح نقطة التلاقي للفريق؟ / When should the team know the meeting point?",
+        "a": [
+          "عند إعداد المنشورات / When preparing publicity",
+          "خلال الإحاطة قبل بدء العمل / In the briefing before work begins",
+          "بعد ضياع أحد الأعضاء فقط / Only after a team member gets lost"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "تغيّرت مهمة أحد الأفراد. من يحتاج للتحديث؟ / A team member’s assignment changes. Who needs the update?",
+        "a": [
+          "الجمهور كله في كل حالة / All visitors in every situation",
+          "قسم غير مشارك فقط / Only an uninvolved department",
+          "المسؤول والزملاء المعنيون / The lead and affected colleagues"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "كيف تتحقق من فهم توزيع الأدوار؟ / How can you check that roles are understood?",
+        "a": [
+          "يذكر كل عضو مسؤوليته وقناة التواصل / Each member states their responsibility and channel",
+          "تطلب توقع الحضور / Ask for an attendance estimate",
+          "تختبر معرفة أسعار التذاكر / Test ticket-price knowledge"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "كيف تمنع التداخل بين الأدوار؟ / How can roles be clarified?",
+        "a": [
+          "ترك توزيع العمل لآخر دقيقة / Leave allocation until the last minute",
+          "تحديد مسؤول لكل مهمة / Assign a lead to each task",
+          "تكليف الجميع بالمهمة نفسها / Assign everyone the same task"
+        ],
+        "correct": 1
+      }
+    ]
+  },
+  {
+    "id": "cl5",
+    "lessons": [
+      {
+        "id": "cl5s1",
+        "title": "التخطيط للفعاليات وسلامة الجمهور / Event planning and public safety",
+        "slides": [
+          {
+            "pointsAr": [
+              "راجع المسار من الوصول حتى المغادرة.",
+              "حدد مواضع التقاطع والانتظار المحتملة.",
+              "تحقق من وضوح اللافتات وإتاحة المسارات."
+            ],
+            "pointsEn": [
+              "Review the visitor route from arrival to departure.",
+              "Identify where paths may cross and people may wait.",
+              "Check signs are clear and routes accessible."
+            ]
+          },
+          {
+            "pointsAr": [
+              "حافظ على مسارات الخروج متاحة حسب خطة الموقع.",
+              "راقب تغير الحركة وبلّغ مبكرًا وفق الخطة.",
+              "استخدم ملاحظات الفريق لتحسين الفعالية التالية."
+            ],
+            "pointsEn": [
+              "Keep exit routes clear under the site plan.",
+              "Monitor movement changes and report early under the plan.",
+              "Use staff observations to improve the next event."
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "q": "أي نطاق تغطيه مراجعة المسار؟ / What should the route review cover?",
+            "a": [
+              "الوصول حتى المغادرة / Arrival through departure",
+              "باكورة الحجز وحدها / Booking alone",
+              "أول لافتة فقط / Only the first sign"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "ما الذي يستحق الانتباه قبل الفتح؟ / What should be checked before opening?",
+            "a": [
+              "شعار التذكرة فقط / Ticket branding only",
+              "العنوان الإعلامي وحده / The publicity headline alone",
+              "نقاط تقاطع المسارات والانتظار / Route crossings and waiting points"
+            ],
+            "correct": 1
+          },
+          {
+            "q": "ما الذي يفيد الزائر الذي يحتاج مسارًا ميسرًا؟ / What helps a visitor needing an accessible route?",
+            "a": [
+              "افتراض أنه يعرف المكان / Assume they know the venue",
+              "لافتات واضحة ومسار ميسر / Clear signs and an accessible route",
+              "إرشاد متأخر بعد الدخول / Late instructions after entry"
+            ],
+            "correct": 2
+          },
+          {
+            "q": "ماذا تراجع بجوار المخرج؟ / What do you check near an exit?",
+            "a": [
+              "خلو مسار الخروج من العوائق / That the exit route is clear",
+              "عدد المنشورات / Number of leaflets",
+              "ألوان التذاكر / Ticket colours"
+            ],
+            "correct": 0
+          },
+          {
+            "q": "ماذا تفعل عند استمرار التباطؤ؟ / What do you do when movement keeps slowing?",
+            "a": [
+              "تتجاهل الإشارة / Ignore the indication",
+              "تنتظر انتهاء الوردية / Wait until the shift ends",
+              "تبلّغ وفق الخطة / Report under the plan"
+            ],
+            "correct": 1
+          }
+        ]
+      }
+    ],
+    "unitAssessment": [
+      {
+        "q": "ما الذي يستحق الانتباه قبل الفتح؟ / What should be checked before opening?",
+        "a": [
+          "شعار التذكرة فقط / Ticket branding only",
+          "العنوان الإعلامي وحده / The publicity headline alone",
+          "نقاط تقاطع المسارات والانتظار / Route crossings and waiting points"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "ما الذي يفيد الزائر الذي يحتاج مسارًا ميسرًا؟ / What helps a visitor needing an accessible route?",
+        "a": [
+          "افتراض أنه يعرف المكان / Assume they know the venue",
+          "لافتات واضحة ومسار ميسر / Clear signs and an accessible route",
+          "إرشاد متأخر بعد الدخول / Late instructions after entry"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "ماذا تراجع بجوار المخرج؟ / What do you check near an exit?",
+        "a": [
+          "خلو مسار الخروج من العوائق / That the exit route is clear",
+          "عدد المنشورات / Number of leaflets",
+          "ألوان التذاكر / Ticket colours"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "ماذا تفعل عند استمرار التباطؤ؟ / What do you do when movement keeps slowing?",
+        "a": [
+          "تتجاهل الإشارة / Ignore the indication",
+          "تنتظر انتهاء الوردية / Wait until the shift ends",
+          "تبلّغ وفق الخطة / Report under the plan"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "ما فائدة المراجعة بعد الفعالية؟ / Why review the event afterwards?",
+        "a": [
+          "إلغاء دور الفريق / Remove team responsibilities",
+          "تكرار الخطوات دون مراجعة / Repeat all steps without review",
+          "تحديد تحسينات للمرة القادمة / Identify improvements for next time"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "تقاطع مسارا الوصول والمغادرة. ماذا تراجع؟ / Arrival and departure routes cross. What should you review?",
+        "a": [
+          "وضوح التوجيه وأثر التقاطع على الحركة / Clarity of directions and the effect on movement",
+          "لون السور فقط / Fence colour alone",
+          "اسم المورّد / Supplier name"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "كان طريق المخرج واضحًا على الورق. ما الخطوة التالية؟ / The exit route is clear on paper. What comes next?",
+        "a": [
+          "إلغاء الإحاطة / Cancel the briefing",
+          "مراجعة المسار ميدانيًا وفق خطة الموقع / Walk the route under the site plan",
+          "تأكيده من صورة قديمة / Confirm it from an old image"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "ما الذي يوثّق من المراجعة الختامية؟ / What belongs in the event review record?",
+        "a": [
+          "انطباع عام بلا إجراء / A general impression without action",
+          "إعلان الفعالية فقط / Only the event advertisement",
+          "ملاحظات محددة وإجراء تحسين ومسؤول متابعة / Findings, an improvement action and an owner"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "جاء زائر يحتاج مسارًا ميسرًا. ما الرد؟ / A visitor needs an accessible route. What is the appropriate response?",
+        "a": [
+          "تقديم اتجاهات واضحة للمسار المتاح / Give clear directions to the accessible route",
+          "إرساله للطابور بلا توجيه / Send them to a queue without guidance",
+          "انتظار انتهاء الفعالية / Wait until the event ends"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "أي نطاق تغطيه مراجعة المسار؟ / What should the route review cover?",
+        "a": [
+          "أول لافتة فقط / Only the first sign",
+          "الوصول حتى المغادرة / Arrival through departure",
+          "باكورة الحجز وحدها / Booking alone"
+        ],
+        "correct": 1
+      }
+    ]
+  }
+]

@@ -1,3 +1,6 @@
+const { canAccessScreen } = require('./self-study-access');
+const crowdCurriculum = require('./crowd-course/curriculum');
+const crowdPreview = process.env.SI_DEPLOYMENT_ENV === 'staging';
 const { registerTrafficContent, publishedContent, otherStore } = require('./traffic-content-routes.js');
 const { withAllocation, createEnrollment, courseKeys } = require('./training-allocation.js');
 const {trafficDatabaseMode,trafficLearnerUrl,trafficRegistrationEnabled,trafficCertificatesEnabled}=require('./traffic-deployment');
@@ -265,6 +268,7 @@ m4:[
 ]};
 const FIRE_SCREEN_LIST=Object.values(FIRE_SCREENS).flat();
 const screensFor=(slug,row)=>{
+  if(slug===crowdCurriculum.slug)return crowdPreview?crowdCurriculum.sequence:[];
   if(slug===FIRE_SLUG)return FIRE_SCREEN_LIST;
   if(slug!==TRAFFIC_SLUG)return [];
   if(!row)return trafficCurriculum.screens;
@@ -326,12 +330,13 @@ const trafficFeedbackHandler=async(req,res)=>{
 };
 const maxFinalAttempts=row=>row.courseSlug===TRAFFIC_SLUG&&!expandedTraffic(row)?2:3;
 const trafficAvailable=()=>Boolean(trafficLearnerUrl());
-const trafficPilotAvailable=slug=>slug!==TRAFFIC_SLUG||trafficAvailable();
+const trafficPilotAvailable=slug=>slug===crowdCurriculum.slug?crowdPreview:slug!==TRAFFIC_SLUG||trafficAvailable();
 const trafficCertificateEnabled=trafficCertificatesEnabled;
 const screenFor=(row,id)=>screensFor(row.courseSlug,row).find(x=>x.id===id)||null;
 const moduleFor=id=>String(id).split('s')[0];
 
 const COURSE_META={
+  ...(crowdPreview ? { [crowdCurriculum.slug]: crowdCurriculum.meta } : {}),
   [TRAFFIC_SLUG]:trafficCurriculum.meta,
   [FIRE_SLUG]:{
     code:'CRS-FIRE-001',
@@ -413,6 +418,7 @@ const registerHandler=async(req,res)=>{
     const registrationNow=new Date();
     const b=req.body||{};
     const slug=clean(b.courseSlug,80)||FIRE_SLUG;
+    if(slug===crowdCurriculum.slug)return res.status(403).json({message:'Crowd Management registration is not open / التسجيل في دورة إدارة الحشود غير متاح حاليًا'});
     if(slug===TRAFFIC_SLUG&&!trafficRegistrationEnabled())return res.status(403).json({message:'Traffic registration is disabled / التسجيل في دورة المرور غير متاح'});
     const course=COURSE_META[slug];
     if(!course)return res.status(400).json({message:'Self-study course not available'});
@@ -532,7 +538,7 @@ const requestAccessHandler=async(req,res)=>{
     const courseSlug=requestedSlug&&COURSE_META[requestedSlug]?.code===enroll.courseId
       ? requestedSlug:Object.keys(COURSE_META).find(slug=>COURSE_META[slug].code===enroll.courseId);
     if(!courseSlug){diagnose('course_not_found');return res.json(generic);}
-    if(!trafficPilotAvailable(courseSlug)){diagnose('course_disabled');return res.json(generic);}
+    if(courseSlug===crowdCurriculum.slug||!trafficPilotAvailable(courseSlug)){diagnose('course_disabled');return res.json(generic);}
     if(courseSlug===TRAFFIC_SLUG){await resendTrafficLink(enrollmentId,email);return res.json(generic);}
     const course=COURSE_META[courseSlug];
     const row=await mongoose.connection.collection('selfstudyaccess').findOne({enrollmentId,courseSlug});
@@ -606,14 +612,7 @@ const screenHandler=async(req,res)=>{
     if(!s)return res.status(404).json({message:'Learning screen not found'});
     const p=req.selfStudy.progress||baseProgress();
     const courseScreens=screensFor(req.selfStudy.courseSlug,req.selfStudy);
-    const pos=courseScreens.findIndex(x=>x.id===s.id);
-    if(pos>0){
-      const previousAssessed=[...courseScreens].slice(0,pos).reverse().find(x=>x.assessmentRequired!==false&&Array.isArray(x.questions)&&x.questions.length>0);
-      if(previousAssessed){
-        const previousScore=Number((p.screenScores||{})[previousAssessed.id]?.score||0);
-        if(previousScore<80)return res.status(403).json({message:'Complete the previous assessed learning screen with at least 80% before continuing.'});
-      }
-    }
+    if(!canAccessScreen(courseScreens,s.id,p.screenScores))return res.status(403).json({message:'Complete the previous assessed learning screen with at least 80% before continuing.'});
     const edited=req.selfStudy.courseSlug===FIRE_SLUG
       ? await publishedContent(s.id, FIRE_SLUG)
       : completeTraffic(req.selfStudy)&&s.kind!=='unit-assessment' ? await publishedContent(s.id) : null;
@@ -630,14 +629,7 @@ const screenAssessmentHandler=async(req,res)=>{
       return res.status(400).json({message:'This Traffic lesson has no assessment / لا يوجد تقييم لهذا الدرس'});
     const p0=req.selfStudy.progress||baseProgress();
     const courseScreens=screensFor(req.selfStudy.courseSlug,req.selfStudy);
-    const pos0=courseScreens.findIndex(x=>x.id===s.id);
-    if(pos0>0){
-      const previousAssessed=[...courseScreens].slice(0,pos0).reverse().find(x=>x.assessmentRequired!==false&&Array.isArray(x.questions)&&x.questions.length>0);
-      if(previousAssessed){
-        const previousScore=Number((p0.screenScores||{})[previousAssessed.id]?.score||0);
-        if(previousScore<80)return res.status(403).json({message:'Complete the previous assessed learning screen with at least 80% before continuing.'});
-      }
-    }
+    if(!canAccessScreen(courseScreens,s.id,p0.screenScores))return res.status(403).json({message:'Complete the previous assessed learning screen with at least 80% before continuing.'});
     const answers=Array.isArray(req.body?.answers)?req.body.answers:[];
     if(answers.length!==s.questions.length||(expandedTraffic(req.selfStudy)&&!validAnswerIndexes(answers)))return res.status(400).json({message:'Please answer all questions'});
     const correct=s.questions.reduce((n,q,i)=>{const order=questionOrder(q,req.selfStudy.accessId||req.selfStudy.enrollmentId);return n+(Number(answers[i])===order.indexOf(q.correct)?1:0)},0);
