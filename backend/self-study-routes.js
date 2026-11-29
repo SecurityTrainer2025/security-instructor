@@ -1,3 +1,4 @@
+const { registerTrafficContent, publishedContent } = require('./traffic-content-routes.js');
 const { withAllocation, createEnrollment, courseKeys } = require('./training-allocation.js');
 const {trafficDatabaseMode,trafficLearnerUrl,trafficRegistrationEnabled,trafficCertificatesEnabled}=require('./traffic-deployment');
 const {canSendMailTo}=require('./staging-mail.js');
@@ -613,7 +614,8 @@ const screenHandler=async(req,res)=>{
         if(previousScore<80)return res.status(403).json({message:'Complete the previous assessed learning screen with at least 80% before continuing.'});
       }
     }
-    res.json({id:s.id,moduleId:moduleFor(s.id),slide:s.slide||null,kind:s.kind,titleEn:s.titleEn,titleAr:s.titleAr,bodyEn:s.bodyEn,bodyAr:s.bodyAr,videoUrl:s.videoUrl||'',...(expandedTraffic(req.selfStudy)?{approvedVideo:!!s.approvedVideo,imageUrl:s.imageUrl||'',diagram:s.diagram,siteMap:s.siteMap,supplementalVideo:s.supplementalVideo}:{}),assessmentRequired:s.assessmentRequired!==false,questions:(s.questions||[]).map(q=>{const order=questionOrder(q,req.selfStudy.accessId||req.selfStudy.enrollmentId);return {q:q.q,options:order.map(i=>q.a[i])}})});
+    const edited=completeTraffic(req.selfStudy)&&s.kind!=='unit-assessment'?await publishedContent(s.id):null;
+    res.json({id:s.id,moduleId:moduleFor(s.id),slide:s.slide||null,kind:s.kind,titleEn:edited?.titleEn??s.titleEn,titleAr:edited?.titleAr??s.titleAr,bodyEn:edited?.bodyEn??s.bodyEn,bodyAr:edited?.bodyAr??s.bodyAr,...(edited?{customImage:edited.image,imageAltAr:edited.imageAltAr,imageAltEn:edited.imageAltEn}: {}),videoUrl:s.videoUrl||'',...(expandedTraffic(req.selfStudy)?{approvedVideo:!!s.approvedVideo,imageUrl:s.imageUrl||'',diagram:edited?.diagram??s.diagram,siteMap:s.siteMap,supplementalVideo:s.supplementalVideo}:{}),assessmentRequired:s.assessmentRequired!==false,questions:(s.questions||[]).map(q=>{const order=questionOrder(q,req.selfStudy.accessId||req.selfStudy.enrollmentId);return {q:q.q,options:order.map(i=>q.a[i])}})});
   }catch(e){res.status(500).json({message:'Unable to load learning screen'});}
 };
 const screenAssessmentHandler=async(req,res)=>{
@@ -861,6 +863,7 @@ const trafficAdminResult=async(req,res)=>{
 };
 
 function register(app,requireAdmin){
+  registerTrafficContent(app,requireAdmin,trafficCurriculum.screens);
   app.post('/api/self-study/heartbeat',sessionHandler,studyHeartbeatHandler);
   app.get('/api/self-study/traffic-availability',(req,res)=>res.set('Cache-Control','no-store').json({available:trafficAvailable(),registrationOpen:trafficRegistrationEnabled()}));
   app.get('/api/self-study/courses/:slug',(req,res)=>{const slug=clean(req.params.slug,80),c=COURSE_META[slug];if(!c||!trafficPilotAvailable(slug))return res.status(404).json({message:'Self-study course not found'});res.json({...c,screenCount:screensFor(clean(req.params.slug,80)).length});});

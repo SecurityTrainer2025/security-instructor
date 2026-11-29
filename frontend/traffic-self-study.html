@@ -116,16 +116,18 @@ const signalChart=`<figure class="signal-chart" aria-labelledby="signal-chart-ti
 </figure>`;
 
 function renderLessonVisuals(lesson){
- const photo=/^assets\/traffic-lesson-photos\/tm[1-5]s[12]\.jpg$/.test(lesson.imageUrl||'')
+ const hasCustomImage=typeof lesson.customImage==='string';
+ const custom=lesson.customImage?'<figure class="lesson-photo"><img src="'+esc(lesson.customImage)+'" alt="'+esc([lesson.imageAltAr,lesson.imageAltEn].filter(Boolean).join(' / '))+'" loading="lazy" referrerpolicy="no-referrer"></figure>':'';
+ const photo=!hasCustomImage&&/^assets\/traffic-lesson-photos\/tm[1-5]s[12]\.jpg$/.test(lesson.imageUrl||'')
   ? '<figure class="lesson-photo"><img src="'+esc(lesson.imageUrl)+'" alt="" loading="lazy"><figcaption>Training illustration — '+esc(lesson.titleEn)+'<span lang="ar" dir="rtl">صورة تدريبية — '+esc(lesson.titleAr)+'</span></figcaption></figure>':'';
  const diagram=lesson.diagram?.length
   ? '<figure class="signal-chart lesson-flow"><figcaption>Field decision sequence / تسلسل القرار الميداني</figcaption><ol>'
    +lesson.diagram.map(step=>'<li>'+esc(step.en)+'<span lang="ar" dir="rtl">'+esc(step.ar)+'</span></li>').join('')+'</ol></figure>':'';
- const map=/^assets\/traffic-practice\/[a-z-]+\.png$/.test(lesson.siteMap||'')
+ const map=(!hasCustomImage||Boolean(lesson.imageUrl&&lesson.customImage===lesson.imageUrl))&&/^assets\/traffic-practice\/[a-z-]+\.png$/.test(lesson.siteMap||'')
   ? '<figure class="lesson-photo"><img src="'+esc(lesson.siteMap)+'" alt="Conceptual training layout with a protected pedestrian route and a vehicle holding point / مخطط تدريبي لمسار مشاة محمي ونقطة انتظار المركبات" loading="lazy"><figcaption>Practice layout / مخطط تطبيقي</figcaption></figure>':'';
  const practice=lesson.supplementalVideo==='assets/traffic-practice/signals-and-radio.mp4'
   ? '<section class="video"><h2>Supervised signaling and radio drill / تمرين الإشارات واللاسلكي تحت الإشراف</h2><video controls playsinline preload="metadata" style="width:100%" src="'+esc(lesson.supplementalVideo)+'"><track kind="captions" src="assets/traffic-practice/signals-and-radio.vtt" srclang="en" label="English / العربية"></video></section>':'';
- return photo+diagram+map+practice;
+ return custom+photo+diagram+map+practice;
 }
 
 async function renderScreen(){
