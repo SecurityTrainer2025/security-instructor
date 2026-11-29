@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { randomUUID } = require('node:crypto');
 
 function normalizeContent(input) {
   if (!input || Array.isArray(input) || typeof input !== 'object') throw new Error('Invalid lesson content');
@@ -43,6 +44,7 @@ function validImage(value) {
 }
 
 const store = () => mongoose.connection.collection('trafficlessoncontent');
+const otherStore = () => mongoose.connection.collection('courselessoncontent');
 
 function defaultContent(screen) {
   return {
@@ -51,31 +53,59 @@ function defaultContent(screen) {
   };
 }
 
-async function publishedContent(id) {
-  const row = await store().findOne({ _id: id }, { projection: { published: 1 } });
+async function publishedContent(id, course) {
+  const row = await (course ? otherStore() : store()).findOne({ _id: course ? course + ':' + id : id }, { projection: { published: 1 } });
   return row?.published || null;
 }
 
-function registerTrafficContent(app, requireAdmin, lessons) {
+function registerTrafficContent(app, requireAdmin, lessons, options = {}) {
+  const base = options.base || '/api/admin/traffic-content';
+  const collection = options.collection || store;
   const byId = new Map(lessons.map(screen => [screen.id, screen]));
-  const base = '/api/admin/traffic-content';
+  const key = (req, id) => {
+    const slug = options.course || (options.catalog && req.params.slug);
+    return slug ? slug + ':' + id : id;
+  };
+  const checkCourse = async req => !options.catalog || options.catalog(req.params.slug);
+  const findScreen = async req => byId.get(req.params.id) || (options.catalog &&
+    (await collection().findOne({ _id: key(req, req.params.id), courseSlug: req.params.slug }))?.draft && { id: req.params.id });
   const view = (screen, row) => ({
     id: screen.id, revision: row?.revision || 0, publishedAt: row?.publishedAt || null,
     hasDraft: !!row?.draft, content: row?.draft || row?.published || defaultContent(screen)
   });
-  app.get(base, requireAdmin, (req, res) => {
-    res.json(lessons.map(({ id, moduleId, titleAr, titleEn }) => ({ id, moduleId, titleAr, titleEn })));
+  app.get(base, requireAdmin, async (req, res) => {
+    try {
+      if (!await checkCourse(req)) return res.sendStatus(404);
+      const list = options.catalog
+        ? (await collection().find({ courseSlug: req.params.slug }).sort({ createdAt: 1 }).toArray())
+          .map(({ lessonId, draft }) => ({ id: lessonId, titleAr: draft.titleAr, titleEn: draft.titleEn }))
+        : lessons.map(({ id, moduleId, titleAr, titleEn }) => ({ id, moduleId, titleAr, titleEn }));
+      res.json(list);
+    } catch { res.status(500).json({ message: 'Unable to load course lessons' }); }
+  });
+  if (options.catalog) app.post(base, requireAdmin, async (req, res) => {
+    try {
+      if (!await checkCourse(req)) return res.sendStatus(404);
+      let draft;
+      try { draft = normalizeContent(req.body?.content); }
+      catch (error) { return res.status(400).json({ message: error.message }); }
+      const id = randomUUID();
+      const row = { _id: key(req, id), lessonId: id, courseSlug: req.params.slug, revision: 1, draft, createdAt: new Date() };
+      await collection().insertOne(row);
+      res.status(201).json(view({ id }, row));
+    } catch { res.status(500).json({ message: 'Unable to add lesson' }); }
   });
   app.get(base + '/:id', requireAdmin, async (req, res) => {
-    const screen = byId.get(req.params.id);
-    if (!screen) return res.sendStatus(404);
-    try { res.json(view(screen, await store().findOne({ _id: screen.id }))); }
-    catch { res.status(500).json({ message: 'Unable to load lesson content' }); }
+    try {
+      if (!await checkCourse(req)) return res.sendStatus(404);
+      const screen = await findScreen(req);
+      if (!screen) return res.sendStatus(404);
+      res.json(view(screen, await collection().findOne({ _id: key(req, screen.id) })));
+    } catch { res.status(500).json({ message: 'Unable to load lesson content' }); }
   });
   app.put(base + '/:id', requireAdmin, async (req, res) => {
-    const screen = byId.get(req.params.id);
-    if (!screen) return res.sendStatus(404);
     const { revision, action } = req.body || {};
+    if (options.catalog && action !== 'draft') return res.status(400).json({ message: 'åĞå ÇáÏæÑÉ ÊÏÚã ÅÚÏÇÏ ãÓæÏÇÊ ÇáÏÑæÓ ÍÊì ÑÈØåÇ ÈÕİÍÉ ÇáÊÚáøã.' });
     if (!Number.isSafeInteger(revision) || revision < 0 || !['draft', 'publish', 'reset'].includes(action)) {
       return res.status(400).json({ message: 'Invalid content action or revision' });
     }
@@ -94,7 +124,10 @@ function registerTrafficContent(app, requireAdmin, lessons) {
     }
     if (action === 'reset') update.$unset = { draft: '', published: '', publishedAt: '' };
     try {
-      const row = await store().findOneAndUpdate({ _id: screen.id, revision }, update,
+      if (!await checkCourse(req)) return res.sendStatus(404);
+      const screen = await findScreen(req);
+      if (!screen) return res.sendStatus(404);
+      const row = await collection().findOneAndUpdate({ _id: key(req, screen.id), revision }, update,
         { upsert: revision === 0, returnDocument: 'after' });
       if (row) return res.json(view(screen, row));
     } catch (error) {
@@ -104,4 +137,4 @@ function registerTrafficContent(app, requireAdmin, lessons) {
   });
 }
 
-module.exports = { normalizeContent, registerTrafficContent, publishedContent };
+module.exports = { normalizeContent, registerTrafficContent, publishedContent, otherStore };

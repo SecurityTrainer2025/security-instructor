@@ -1,13 +1,17 @@
 const assert = require('node:assert/strict');
 const mongoose = require('../backend/node_modules/mongoose');
-const { normalizeContent, registerTrafficContent, publishedContent } = require('../backend/traffic-content-routes');
+const { normalizeContent, registerTrafficContent, publishedContent, otherStore } = require('../backend/traffic-content-routes');
 const { screens } = require('../backend/traffic-course-curriculum');
 
 const rows = new Map();
 mongoose.connection.collection = name => {
-  assert.equal(name, 'trafficlessoncontent');
+  assert.ok(['trafficlessoncontent', 'courselessoncontent'].includes(name));
   return {
     async findOne({ _id }) { return rows.get(_id); },
+    async insertOne(row) { rows.set(row._id, row); },
+    find({ courseSlug }) { return { sort() { return { async toArray() {
+      return [...rows.values()].filter(row => row.courseSlug === courseSlug);
+    } }; } }; },
     async findOneAndUpdate({ _id, revision }, update, options) {
       const existing = rows.get(_id);
       if (existing?.revision !== revision && (existing || !options.upsert)) {
@@ -25,20 +29,22 @@ mongoose.connection.collection = name => {
 const base = '/api/admin/traffic-content';
 const handlers = {};
 const requireAdmin = (req, res, next) => req.admin ? next() : res.sendStatus(401);
-const app = Object.fromEntries(['get', 'put'].map(method => [method, (route, guard, handler) => {
+const app = Object.fromEntries(['get', 'put', 'post'].map(method => [method, (route, guard, handler) => {
   assert.equal(guard, requireAdmin);
   handlers[method + route] = (req, res) => guard(req, res, () => handler(req, res));
 }]));
 registerTrafficContent(app, requireAdmin, screens);
+const courseBase = '/api/admin/course-content/:slug';
+registerTrafficContent(app, requireAdmin, [], { base: courseBase, collection: otherStore, catalog: slug => slug === 'a-new-course' });
 
-async function request(method, id, body, admin = true) {
+async function request(method, id, body, admin = true, route = base, slug) {
   const response = {
     code: 200,
     status(code) { this.code = code; return this; },
     sendStatus(code) { this.code = code; return this; },
     json(data) { this.data = data; return this; }
   };
-  await handlers[method + base + (id ? '/:id' : '')]({ params: { id }, body, admin }, response);
+  await handlers[method + route + (id ? '/:id' : '')]({ params: { id, slug }, body, admin }, response);
   return response;
 }
 
@@ -68,6 +74,17 @@ async function run() {
   const reset = await request('put', id, { action: 'reset', revision: 3 });
   assert.equal(reset.data.content.titleAr, screens[0].titleAr);
   assert.equal(await publishedContent(id), null);
+  const future = (method, lesson, body) => request(method, lesson, body, true, courseBase, 'a-new-course');
+  assert.deepEqual((await future('get')).data, []);
+  assert.equal((await request('get', '', null, true, courseBase, 'missing')).code, 404);
+  const newLesson = await future('post', '', { content });
+  assert.equal(newLesson.code, 201);
+  const lesson = newLesson.data.id;
+  assert.equal((await future('get')).data[0].id, lesson);
+  assert.equal((await future('get', lesson)).data.content.titleAr, content.titleAr);
+  assert.equal((await future('put', lesson, { action: 'publish', revision: 1, content })).code, 400);
+  assert.equal((await future('put', lesson, { action: 'draft', revision: 1, content })).data.revision, 2);
+  assert.equal(await publishedContent(lesson, 'a-new-course'), null);
   console.log('Traffic lesson editor: authorization, validation, drafts, publication, stale edits and reset passed.');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

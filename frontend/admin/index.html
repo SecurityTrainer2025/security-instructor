@@ -45,7 +45,7 @@
 <section id="admin-platform-map" class="platform-map-compact" aria-label="Platform Quick Access">
 <div class="platform-map-head"><div><div class="eyebrow">ADMIN QUICK ACCESS</div><h2>🗺️ Platform Control / الوصول السريع</h2><p>Open the most-used LMS areas directly. / فتح أهم أقسام إدارة التدريب مباشرة.</p></div><div class="platform-map-count"><strong>19</strong><span>Modules</span></div></div>
 <div class="quick-access-links">
-<a href="?dashboard=1&tab=trainees">👥 Trainees</a><a href="?dashboard=1&tab=enrollments">📝 Enrollments</a><a href="?dashboard=1&tab=course-management">📚 Courses</a><a href="?dashboard=1&tab=batches">🗓️ Batches</a><a href="?dashboard=1&tab=reports-center">📊 Reports</a><a href="?dashboard=1&tab=training-certificates">🎓 Certificates</a><a href="?dashboard=1&tab=feedback">💬 Feedback</a><a href="?dashboard=1&tab=contact-messages">✉️ Messages</a><a href="?dashboard=1&tab=media-credentials">🖼️ Media</a><a href="?dashboard=1&tab=visitor-analytics">📁 Visitors & Documents</a></div>
+<a href="?dashboard=1&tab=trainees">👥 Trainees</a><a href="?dashboard=1&tab=enrollments">📝 Enrollments</a><a href="?dashboard=1&tab=course-management">📚 Courses</a><a href="?dashboard=1&tab=traffic-content">التحكم في المحتوى التدريبي</a><a href="?dashboard=1&tab=batches">🗓️ Batches</a><a href="?dashboard=1&tab=reports-center">📊 Reports</a><a href="?dashboard=1&tab=training-certificates">🎓 Certificates</a><a href="?dashboard=1&tab=feedback">💬 Feedback</a><a href="?dashboard=1&tab=contact-messages">✉️ Messages</a><a href="?dashboard=1&tab=media-credentials">🖼️ Media</a><a href="?dashboard=1&tab=visitor-analytics">📁 Visitors & Documents</a></div>
 </section>
 <div class="module-nav-header"><h2>🧩 Management Modules / أقسام الإدارة</h2><span>Detailed workspaces / مساحات العمل التفصيلية</span></div><div class="panel"><div class="tabs"><button type="button" class="tab" data-tab="traffic-content">التحكم في المحتوى التدريبي</button><button class="tab active" data-tab="trainees">المتدربون</button><button class="tab" data-tab="enrollments">التسجيلات</button><button class="tab" data-tab="visitors">الزوار / Visitors</button><button class="tab" data-tab="visitor-letters">خطابات الشكر / Letters</button><button class="tab" data-tab="stats">إحصائيات الدورات</button><button class="tab" data-tab="feedback">الملاحظات</button><button class="tab" data-tab="articles">المقالات / Articles</button><button class="tab" data-tab="challenge-control">تحكم التحدي / Challenge Control</button><button class="tab" data-tab="workshops">ورش العمل / Workshops</button></div>
 
@@ -73,7 +73,10 @@
 </div>
 <section id="traffic-content" class="tabpane hidden" dir="rtl">
   <h2>التحكم في المحتوى التدريبي</h2>
-  <p>دورة إدارة حركة المرور والتحكم في المركبات والمشاة</p>
+  <label for="trafficContentCourse">اختر الدورة</label>
+  <select id="trafficContentCourse"></select>
+  <p data-content-hint></p>
+  <button type="button" class="btn alt" data-content-add disabled>إضافة درس</button>
   <label for="trafficContentLesson">اختر الدرس</label>
   <select id="trafficContentLesson"></select>
   <button type="button" class="btn alt" data-content-reload>إعادة تحميل الدرس</button>
@@ -268,7 +271,7 @@ async function loadWorkshops(){const rows=document.getElementById('workshopsRows
 const avsInviteTools=document.getElementById('avsInviteTools');if(avsInviteTools)avsInviteTools.classList.toggle('hidden',!isStagingApi);const avsInviteModeNotice=document.getElementById('avsInviteModeNotice');if(avsInviteModeNotice)avsInviteModeNotice.style.display=isStagingApi?'none':'block';const avsInviteBtn=document.getElementById('avsInviteBtn');if(avsInviteBtn)avsInviteBtn.onclick=createAvsInvitation;const invitesRefresh=document.getElementById('avsInvitesRefresh');if(invitesRefresh)invitesRefresh.onclick=loadAvsInvitations;const inviteList=document.getElementById('avsInvitationList');if(inviteList)inviteList.classList.toggle('hidden',!isStagingApi);$('#workshopsRefresh').onclick=loadWorkshops;$('#traineeSearch').oninput=()=>loadTrainees();$('#enrollSearch').oninput=()=>loadEnrollments();$('#statusFilter').onchange=()=>loadEnrollments();$('#traineeRefresh').onclick=loadTrainees;$('#enrollRefresh').onclick=loadEnrollments;$('#visitorRefresh').onclick=loadVisitors;$('#visitorLetterRefresh').onclick=loadVisitorLetters;$('#visitorLetterSearch').oninput=loadVisitorLetters;$('#statsRefresh').onclick=loadStats;$('#feedbackRefresh').onclick=loadFeedback;document.getElementById('lmsAnalyticsRefresh').onclick=loadAnalytics;setInterval(()=>{if(token)loadAnalytics()},60000);$('#challengeResetBrowser').onclick=resetBrowserChallenge;$('#challengeOpenTest').onclick=openAdminChallenge;$('#challengeShowResults').onclick=showChallengeResults;check();
 })();
 </script>
-<script src="../traffic-content-admin.js?v=20261128"></script>
+<script src="../traffic-content-admin.js?v=20261129"></script>
 <script src="../admin-center.js?v=20261125-staging"></script>
 <script src="../batches-center.js?v=20261125-staging"></script>
 <script src="../media-center.js?v=20261125-staging"></script>
