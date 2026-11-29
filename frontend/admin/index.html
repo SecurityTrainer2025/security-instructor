@@ -19,6 +19,13 @@
 <p class="note">ملاحظة: كلمة المرور لا تُحفظ في الموقع، وتُدار من إعدادات الخادم.</p>
 </section>
 <section id="dashboard" class="hidden">
+<details id="siNotifications" class="notice" style="margin:1rem 0" hidden>
+  <summary>🔔 Notifications / الإشعارات <span data-count aria-live="polite"></span></summary>
+  <p><button type="button" class="btn alt" data-read>Mark all read / تحديد الكل كمقروء</button>
+  <button type="button" class="btn alt" data-permission>Enable desktop alerts / تفعيل تنبيهات سطح المكتب</button></p>
+  <div data-list style="max-height:24rem;overflow:auto"></div>
+</details>
+
 <div class="panel admin-head-panel"><div class="dash-head"><div><div class="eyebrow">ADMINISTRATION CENTER</div><h1>لوحة إدارة SECURITY INSTRUCTOR</h1><div id="signedIn" class="muted"></div></div><button id="logoutBtn" class="btn alt">تسجيل الخروج / Logout</button></div></div>
 <section id="lms-command-dashboard" class="lms-command-dashboard">
 <div class="lms-dash-head"><div><div class="eyebrow">LMS OPERATIONS • LIVE ANALYTICS</div><h2>📊 LMS Command Dashboard / لوحة مؤشرات إدارة التدريب</h2><p>Live operational KPIs and charts connected to the actual Admin data.<br><span dir="rtl">مؤشرات ورسوم بيانية مباشرة مرتبطة ببيانات الإدارة الفعلية وتتحدث تلقائيًا.</span></p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lms-live"><i></i> LIVE DATA / بيانات مباشرة</span><button id="lmsAnalyticsRefresh" class="btn alt">↻ Refresh / تحديث</button></div></div>
@@ -291,5 +298,6 @@ const avsInviteTools=document.getElementById('avsInviteTools');if(avsInviteTools
 </script>
 <script src="../reports-center.js?v=20261125-staging"></script>
 <script src="../certificates-center.js?v=20261125-staging"></script>
+<script src="notifications.js"></script>
 </body>
 </html>

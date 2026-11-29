@@ -41,4 +41,16 @@ if(shareBtn)shareBtn.addEventListener('click',async()=>{try{if(navigator.share){
 }
 const bi=(en,ar)=>`<span class="bi"><span class="bi-en" dir="ltr">${esc(en)}</span><span class="bi-ar" dir="rtl">${esc(ar)}</span></span>`;
 if(!slug){render(staticArticle)}else if(slug==='lets-exchange-knowledge'){render(staticArticle)}else fetch(API+'/api/articles/'+encodeURIComponent(slug),{cache:'no-store'}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.message||'Article not found');if(!String(d.contentEn||'').trim()||!String(d.contentAr||'').trim()||!String(d.titleEn||'').trim()||!String(d.titleAr||'').trim())throw new Error('Article translation is incomplete');render({category:d.category,categoryAr:d.category,titleEn:d.titleEn,titleAr:d.titleAr,authorName:d.authorName,authorTitle:d.authorTitle,authorImage:d.authorImage,authorTitleEn:d.authorTitleEn,authorTitleAr:d.authorTitleAr,sections:[['Article','المقال',d.contentEn,d.contentAr]]})}).catch(err=>{const message=err&&err.message==='Article translation is incomplete'?'This article is not available for public reading until both language versions are complete and reviewed. / هذا المقال غير متاح للقراءة العامة حتى يكتمل المحتوى باللغتين وتتم مراجعته.':(err&&err.message==='Article not found'?'This article could not be found. / لم يتم العثور على هذا المقال.':'A temporary technical problem prevented this article from loading. Please try again later. / حدثت مشكلة فنية مؤقتة منعت تحميل المقال. يرجى المحاولة لاحقًا.');document.getElementById('articleRoot').innerHTML='<div class="loading">'+esc(message)+'</div>'});
-</script></body></html>
+</script><section id="articleDiscussion" class="article-reading" style="margin:1rem auto;padding:1.25rem;max-width:72rem" hidden>
+  <p>Views / المشاهدات <strong data-views>—</strong></p>
+  <h2>Comments / التعليقات</h2>
+  <form>
+    <p><label>Display name / اسم العرض <input name="displayName" maxlength="80" required dir="auto"></label></p>
+    <p><label>Comment / التعليق<br><textarea name="comment" rows="4" maxlength="1200" required dir="auto" style="width:100%"></textarea></label></p>
+    <button class="btn gold">Post comment / نشر التعليق</button>
+  </form>
+  <p role="status"></p>
+  <div data-comments></div>
+</section>
+<script src="article-engagement.js"></script>
+</body></html>
