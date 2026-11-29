@@ -20,3 +20,11 @@ app.patch('/api/admin/course-materials/:id/archive',async(req,res)=>{if(!auth(re
 app.get('/api/admin/material-upload-status',async(req,res)=>{if(!auth(req))return res.status(401).json({message:'Admin authentication required'});res.json({configured:Boolean(process.env.CLOUDINARY_CLOUD_NAME&&process.env.CLOUDINARY_API_KEY&&process.env.CLOUDINARY_API_SECRET),maxBytes:100*1024*1024})});
 }
 if(!express.application.__si_course_management){express.application.__si_course_management=true;const original=express.application.listen;express.application.listen=function(...args){try{register(this)}catch(e){console.error('course management route registration error',e)}return original.apply(this,args)}}
+
+// Use the same catalogue for the editor and course management.
+async function editableCourseExists(slug) {
+  if (typeof slug !== 'string' || !/^[a-z0-9][a-z0-9-]{0,90}$/.test(slug)) return false;
+  const record = await mongoose.connection.collection('trainingcourses').findOne({ slug }, { projection: { status: 1 } });
+  return record ? record.status !== 'archived' : Object.hasOwn(LEGACY, slug);
+}
+module.exports = { editableCourseExists };
