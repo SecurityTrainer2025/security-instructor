@@ -1,4 +1,4 @@
-<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Article | المقال | SECURITY INSTRUCTOR</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="bilingual.css"><link rel="stylesheet" href="bilingual-brand.css"><script src="config.js"></script><style id="article-reading-layout-share-fix">
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Article | المقال | SECURITY INSTRUCTOR</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="bilingual.css"><link rel="stylesheet" href="bilingual-brand.css"><script src="config.js"></script><script src="traffic-staging-config.js"></script><script src="admin-api-config.js"></script><style id="article-reading-layout-share-fix">
 .article-reading-authorbox .article-author-photo{display:block;width:104px;height:104px;object-fit:cover;border-radius:50%;border:2px solid #C8A96B;background:#102A43}.article-author-credit{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:14px}.article-author-label{color:#C8A96B;font-size:.88rem;font-weight:800}.article-author-role{color:#d5e0e9}.article-author-credit .article-author-name{font-weight:800;color:#fff}.article-author-credit .bi{display:inline-flex;flex-direction:column;gap:3px}.article-author-credit .bi-ar{direction:rtl}@media(max-width:760px){.article-reading-authorbox .article-author-photo{width:88px;height:88px;margin:0 auto}.article-author-credit{justify-content:center}}
 
 body.article-reading-shell{min-height:100vh;background:#f1f4f7}
@@ -22,7 +22,7 @@ body.article-reading-shell main.article-reading-shell{width:100%;max-width:none;
 <header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">SI</span><span>SECURITY <b>INSTRUCTOR</b></span></a><nav><a href="index.html#courses">Courses / الدورات</a><a href="knowledge-hub.html">Knowledge Hub / مركز المعرفة</a><a href="experts.html">Experts / الخبراء</a><a href="index.html#contact">Contact / تواصل</a></nav><div class="top-actions" aria-hidden="true"></div></header>
 <main class="section article-reading-shell"><div id="articleRoot"><div class="loading">Loading article… / جارٍ تحميل المقال…</div></div></main><footer>SECURITY INSTRUCTOR | Professional Security Training & Knowledge Platform</footer>
 <script>
-const API=(window.APP_CONFIG&&window.APP_CONFIG.API_BASE)||'https://security-instructor.onrender.com';
+const API=window.SI_ADMIN_CONFIG?.api||(window.APP_CONFIG&&window.APP_CONFIG.API_BASE)||'https://security-instructor.onrender.com';
 const esc=s=>String(s??'').replace(/[&<>\"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[m]));
 const text=s=>esc(s).replace(/\r?\n{2,}/g,'<br><br>').replace(/\r?\n/g,'<br>');
 const slug=new URLSearchParams(location.search).get('slug');
@@ -41,4 +41,16 @@ if(shareBtn)shareBtn.addEventListener('click',async()=>{try{if(navigator.share){
 }
 const bi=(en,ar)=>`<span class="bi"><span class="bi-en" dir="ltr">${esc(en)}</span><span class="bi-ar" dir="rtl">${esc(ar)}</span></span>`;
 if(!slug){render(staticArticle)}else if(slug==='lets-exchange-knowledge'){render(staticArticle)}else fetch(API+'/api/articles/'+encodeURIComponent(slug),{cache:'no-store'}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.message||'Article not found');if(!String(d.contentEn||'').trim()||!String(d.contentAr||'').trim()||!String(d.titleEn||'').trim()||!String(d.titleAr||'').trim())throw new Error('Article translation is incomplete');render({category:d.category,categoryAr:d.category,titleEn:d.titleEn,titleAr:d.titleAr,authorName:d.authorName,authorTitle:d.authorTitle,authorImage:d.authorImage,authorTitleEn:d.authorTitleEn,authorTitleAr:d.authorTitleAr,sections:[['Article','المقال',d.contentEn,d.contentAr]]})}).catch(err=>{const message=err&&err.message==='Article translation is incomplete'?'This article is not available for public reading until both language versions are complete and reviewed. / هذا المقال غير متاح للقراءة العامة حتى يكتمل المحتوى باللغتين وتتم مراجعته.':(err&&err.message==='Article not found'?'This article could not be found. / لم يتم العثور على هذا المقال.':'A temporary technical problem prevented this article from loading. Please try again later. / حدثت مشكلة فنية مؤقتة منعت تحميل المقال. يرجى المحاولة لاحقًا.');document.getElementById('articleRoot').innerHTML='<div class="loading">'+esc(message)+'</div>'});
-</script></body></html>
+</script><section id="articleDiscussion" class="article-reading" style="margin:1rem auto;padding:1.25rem;max-width:72rem" hidden>
+  <p>Views / المشاهدات <strong data-views>—</strong></p>
+  <h2>Comments / التعليقات</h2>
+  <form>
+    <p><label>Display name / اسم العرض <input name="displayName" maxlength="80" required dir="auto"></label></p>
+    <p><label>Comment / التعليق<br><textarea name="comment" rows="4" maxlength="1200" required dir="auto" style="width:100%"></textarea></label></p>
+    <button class="btn gold">Post comment / نشر التعليق</button>
+  </form>
+  <p role="status"></p>
+  <div data-comments></div>
+</section>
+<script src="article-engagement.js"></script>
+</body></html>
