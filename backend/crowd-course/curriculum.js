@@ -44,6 +44,10 @@ const meta = {
   mode: 'self-study',
   preview: true,
   masteryScore: 80,
+  accessHours: 120,
+  activeStudyHours: 24,
+  finalQuestions: 30,
+  finalPassScore: 70,
   modules: units.map(({ id }, index) => ({
     id, en: titles[index][0], ar: titles[index][1]
   }))
