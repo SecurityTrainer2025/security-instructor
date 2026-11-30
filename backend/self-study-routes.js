@@ -380,7 +380,7 @@ const shuffleOrder=key=>{
   }
   return order;
 };
-const questionOrder=(q,accessId)=>shuffleOrder(String(q.q)+'|'+String(accessId));
+const questionOrder=(q,accessId)=>shuffleOrder(String(q.q)+'|'+String(accessId)).filter(index=>index<q.a.length);
 
 const { buildSelfStudyEmail, sendTrainingEmail } = require('./self-study-email.js');
 

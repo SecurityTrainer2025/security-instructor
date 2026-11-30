@@ -94,9 +94,18 @@ function quiz(where, questions, submit) {
   });
   const button = node('button', 'إرسال الإجابات / Submit answers', form);
   button.type = 'submit';
+  const feedback = node('p', '', form);
+  feedback.className = 'submit-result';
+  feedback.setAttribute('role', 'status');
   form.addEventListener('submit', run(async () => {
     const data = new FormData(form);
-    await submit(questions.map((_, i) => Number(data.get('q' + i))));
+    feedback.textContent = 'جارٍ حفظ الإجابات / Saving answers…';
+    try {
+      await submit(questions.map((_, i) => Number(data.get('q' + i))), feedback);
+    } catch (error) {
+      feedback.textContent = error.message;
+      throw error;
+    }
   }));
 }
 
@@ -126,12 +135,23 @@ async function openScreen(id) {
     cl2s2: 'queue-observation', cl3s1: 'visitor-guidance', cl5s1: 'accessible-event'
   }[id];
   addVideo(parent, media.scenarios[scenario]);
-  quiz(parent, lesson.questions, async answers => {
+  quiz(parent, lesson.questions, async (answers, feedback) => {
     const result = await request('/screens/' + encodeURIComponent(id) + '/assessment', { answers });
-    status(result.passed
+    const message = result.passed
       ? 'نجحت بنسبة ' + result.score + '٪ / Passed'
-      : 'نتيجتك ' + result.score + '٪. تحتاج إلى ٨٠٪ للمتابعة. / Try again.');
+      : 'نتيجتك ' + result.score + '٪. تحتاج إلى ٨٠٪ للمتابعة. / Try again.';
+    status(message);
+    feedback.textContent = message;
     await refreshProgress(false);
+    if (!result.passed) return;
+    const next = screens[screens.findIndex(screen => screen.id === id) + 1];
+    if (next) {
+      await openScreen(next.id);
+      parent.scrollIntoView({ block: 'start' });
+    } else if (learner.learningMastered && !learner.finalPassed) {
+      await openFinal();
+      parent.scrollIntoView({ block: 'start' });
+    }
   });
 }
 
