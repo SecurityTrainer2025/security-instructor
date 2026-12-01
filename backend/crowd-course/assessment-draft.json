@@ -746,7 +746,7 @@
           "عند إعداد تقرير الإغلاق / During the closing report",
           "قبل فتح الأبواب / Before opening"
         ],
-        "correct": 1
+        "correct": 2
       },
       {
         "q": "أين تُرسل ملاحظة تحتاج متابعة؟ / Where should a follow-up observation go?",
@@ -755,7 +755,7 @@
           "إلى المسؤول عبر القناة المعتمدة / To the lead through the agreed channel",
           "إلى حساب عام / To a public account"
         ],
-        "correct": 2
+        "correct": 1
       },
       {
         "q": "أي معلومة تساعد الفريق على تحديد التغير؟ / What helps the team locate a change?",
@@ -773,7 +773,7 @@
           "تفترض أنه وصل / Assume it arrived",
           "تطلب تأكيد الاستلام / Ask for acknowledgement"
         ],
-        "correct": 1
+        "correct": 2
       },
       {
         "q": "ماذا تسلّم عند تبديل الوردية؟ / What should be handed over at a shift change?",
