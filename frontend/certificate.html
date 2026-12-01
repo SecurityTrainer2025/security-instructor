@@ -357,7 +357,8 @@ html,body{background:#0B1F33}
 (async function(){
 const query=new URLSearchParams(location.search);
 const traffic=query.get('traffic')==='1';
-const API=traffic?window.SI_TRAFFIC_API:((window.APP_CONFIG&&window.APP_CONFIG.API_BASE)||'https://security-instructor.onrender.com');
+const crowdStaging=query.get('crowd')==='1'&&location.hostname==='si-staging-ui.onrender.com';
+const API=crowdStaging?window.SI_TRAFFIC_STAGING_API:traffic?window.SI_TRAFFIC_API:((window.APP_CONFIG&&window.APP_CONFIG.API_BASE)||'https://security-instructor.onrender.com');
 const id=query.get('id');
 function fail(msg){
   const certificate=document.getElementById('certificate');
@@ -460,6 +461,7 @@ try{
 
   const verify=new URL(traffic?'traffic-verify.html':'verify.html',location.href);
   if(!traffic)verify.searchParams.set('type','certificate');
+  if(crowdStaging)verify.searchParams.set('crowd','1');
   verify.searchParams.set('id',d.certificateId);
   const qrImg=document.createElement('img');qrImg.alt='Certificate verification QR';
   qrImg.src=API+'/api/training-certificates/'+encodeURIComponent(d.certificateId)+'/qr'+(traffic?'':'?v='+Date.now());
