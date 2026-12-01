@@ -23,7 +23,7 @@
     .columns ul{font-size:17px}.submit-result{font-weight:700;color:var(--gold)}
     @media(max-width:680px){.columns{grid-template-columns:1fr}}
   </style>
-  <script defer src="crowd-self-study.js?v=assessment-navigation-1"></script>
+  <script defer src="crowd-self-study.js?v=final-result-1"></script>
 </head>
 <body>
 <main>
@@ -64,6 +64,7 @@
     <h2>تقدّمك / Your progress</h2>
     <progress id="progress" max="12" value="0"></progress>
     <p id="progressText"></p>
+    <section id="finalResult" aria-live="polite" hidden></section>
     <div class="actions" id="navigation"></div>
     <div id="screen"></div>
   </section>

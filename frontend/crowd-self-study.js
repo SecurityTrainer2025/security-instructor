@@ -165,6 +165,7 @@ async function openFinal() {
     status('نتيجة الاختبار النهائي / Final score: ' + result.score + '%');
     parent.replaceChildren();
     await refreshProgress(false);
+    byId('finalResult').scrollIntoView({ block: 'center' });
   });
 }
 
@@ -177,6 +178,18 @@ async function refreshProgress(clear) {
   progress.max = learner.assessedScreens;
   progress.value = learner.completedAssessedScreens;
   byId('progressText').textContent = progress.value + ' / ' + progress.max;
+  const result = byId('finalResult');
+  result.replaceChildren();
+  result.hidden = !learner.finalAttempts;
+  if (!result.hidden) {
+    node('h3', 'نتيجة الاختبار النهائي / Final assessment result', result);
+    const score = learner.progress?.finalScores?.at(-1)?.score ?? learner.finalBestScore ?? 0;
+    node('p', 'آخر نتيجة / Latest score: ' + score + '%', result);
+    node('p', learner.finalPassed ? 'نجحت في الاختبار / Passed' : 'لم تصل لدرجة النجاح / Not passed', result);
+    if (learner.finalPassed && !learner.certificateEnabled && !learner.certificateId) {
+      node('p', 'إصدار الشهادة غير مفعّل حاليًا على نسخة الاختبار. / Certificate issuance is currently disabled on staging.', result);
+    }
+  }
   const navigation = byId('navigation');
   navigation.replaceChildren();
   if (clear) byId('screen').replaceChildren();
