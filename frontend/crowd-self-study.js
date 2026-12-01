@@ -77,11 +77,12 @@ function addVideo(where, clip) {
   }
 }
 
-function quiz(where, questions, submit) {
+function quiz(where, questions, submit, numbered = false) {
   const form = node('form', '', where);
   questions.forEach(({ q, options }, i) => {
     const group = node('fieldset', '', form);
-    node('legend', q, group).dir = 'auto';
+    const legend = node('legend', numbered ? 'السؤال ' + (i + 1) + ' من ' + questions.length + ' — ' + q : q, group);
+    legend.dir = 'auto';
     options.forEach((option, j) => {
       const label = node('label', '', group);
       const radio = node('input', '', label);
@@ -99,6 +100,7 @@ function quiz(where, questions, submit) {
   feedback.setAttribute('role', 'status');
   form.addEventListener('submit', run(async () => {
     const data = new FormData(form);
+    form.querySelectorAll('.assessment-corrections, .assessment-continue').forEach(item => item.remove());
     feedback.textContent = 'جارٍ حفظ الإجابات / Saving answers…';
     try {
       await submit(questions.map((_, i) => Number(data.get('q' + i))), feedback);
@@ -143,6 +145,19 @@ async function openScreen(id) {
     status(message);
     feedback.textContent = message;
     await refreshProgress(false);
+    if (result.missed?.length) {
+      const list = node('ul', '', feedback.parentElement);
+      list.className = 'assessment-corrections';
+      for (const item of result.missed) {
+        node('li', item.number + '. ' + item.question + ' — الإجابة الصحيحة / Correct answer: ' + item.correctAnswer, list);
+      }
+      if (result.passed) {
+        const next = screens[screens.findIndex(screen => screen.id === id) + 1];
+        const continueButton = addButton(feedback.parentElement, 'متابعة / Continue', () => next ? openScreen(next.id) : openFinal());
+        continueButton.className = 'assessment-continue';
+      }
+      return;
+    }
     if (!result.passed) return;
     const next = screens[screens.findIndex(screen => screen.id === id) + 1];
     if (next) {
@@ -166,7 +181,7 @@ async function openFinal() {
     parent.replaceChildren();
     await refreshProgress(false);
     byId('finalResult').scrollIntoView({ block: 'center' });
-  });
+  }, true);
 }
 
 async function refreshProgress(clear) {

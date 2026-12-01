@@ -659,7 +659,11 @@ const screenAssessmentHandler=async(req,res)=>{
     const write=await mongoose.connection.collection('selfstudyaccess').updateOne(updateFilter,{$set:{progress:p,updatedAt:new Date()}});
     if(!write.matchedCount&&expandedTraffic(req.selfStudy))return res.status(409).json({message:'Progress changed. Refresh and retry. / تغيّر التقدم. حدّث الصفحة وأعد المحاولة.'});
     const cumulative=p.cumulativeQuestions?Math.round(p.cumulativeCorrect/p.cumulativeQuestions*100):0;
-    res.json({ok:true,score,passed:score>=80,correct,total:s.questions.length,cumulativeScore:cumulative,attempts:scores[s.id].attempts});
+    const missed=req.selfStudy.courseSlug===crowdCurriculum.slug?s.questions.flatMap((q,index)=>{
+      const order=questionOrder(q,req.selfStudy.accessId||req.selfStudy.enrollmentId);
+      return Number(answers[index])===order.indexOf(q.correct)?[]:[{number:index+1,question:q.q,correctAnswer:q.a[q.correct]}];
+    }):undefined;
+    res.json({ok:true,score,passed:score>=80,correct,total:s.questions.length,cumulativeScore:cumulative,attempts:scores[s.id].attempts,missed});
   }catch(e){console.error('Self-study screen assessment error',e);res.status(500).json({message:'Unable to save screen assessment'});}
 };
 
