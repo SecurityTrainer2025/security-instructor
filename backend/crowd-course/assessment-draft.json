@@ -880,7 +880,7 @@
               "العنوان الإعلامي وحده / The publicity headline alone",
               "نقاط تقاطع المسارات والانتظار / Route crossings and waiting points"
             ],
-            "correct": 1
+            "correct": 2
           },
           {
             "q": "ما الذي يفيد الزائر الذي يحتاج مسارًا ميسرًا؟ / What helps a visitor needing an accessible route?",
@@ -889,7 +889,7 @@
               "لافتات واضحة ومسار ميسر / Clear signs and an accessible route",
               "إرشاد متأخر بعد الدخول / Late instructions after entry"
             ],
-            "correct": 2
+            "correct": 1
           },
           {
             "q": "ماذا تراجع بجوار المخرج؟ / What do you check near an exit?",
@@ -907,7 +907,7 @@
               "تنتظر انتهاء الوردية / Wait until the shift ends",
               "تبلّغ وفق الخطة / Report under the plan"
             ],
-            "correct": 1
+            "correct": 2
           }
         ]
       }
