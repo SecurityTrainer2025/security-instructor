@@ -532,7 +532,7 @@
               "موعد اجتماع الفريق / Staff meeting time",
               "الإجراء والمكان / The action and location"
             ],
-            "correct": 1
+            "correct": 2
           },
           {
             "q": "ماذا تقول إذا لم تعرف سبب التأخير؟ / What should you say if you do not know the cause of a delay?",
@@ -541,7 +541,7 @@
               "ما تأكدت منه فقط / Only what you have confirmed",
               "سبب محتمل بصيغة مؤكدة / A possible cause stated as fact"
             ],
-            "correct": 2
+            "correct": 1
           },
           {
             "q": "أي نبرة تناسب توجيه زائر منزعج؟ / What tone suits guidance for an upset visitor?",
@@ -559,7 +559,7 @@
               "عند تغيير لون اللافتة / When a sign changes colour",
               "عندما يستمر التكدس / When crowding persists"
             ],
-            "correct": 1
+            "correct": 2
           }
         ]
       }
@@ -572,7 +572,7 @@
           "موعد اجتماع الفريق / Staff meeting time",
           "الإجراء والمكان / The action and location"
         ],
-        "correct": 1
+        "correct": 2
       },
       {
         "q": "ماذا تقول إذا لم تعرف سبب التأخير؟ / What should you say if you do not know the cause of a delay?",
@@ -581,7 +581,7 @@
           "ما تأكدت منه فقط / Only what you have confirmed",
           "سبب محتمل بصيغة مؤكدة / A possible cause stated as fact"
         ],
-        "correct": 2
+        "correct": 1
       },
       {
         "q": "أي نبرة تناسب توجيه زائر منزعج؟ / What tone suits guidance for an upset visitor?",
@@ -599,7 +599,7 @@
           "عند تغيير لون اللافتة / When a sign changes colour",
           "عندما يستمر التكدس / When crowding persists"
         ],
-        "correct": 1
+        "correct": 2
       },
       {
         "q": "ما فائدة توحيد الرسالة؟ / Why coordinate the message?",
@@ -706,7 +706,7 @@
               "عند إعداد تقرير الإغلاق / During the closing report",
               "قبل فتح الأبواب / Before opening"
             ],
-            "correct": 1
+            "correct": 2
           },
           {
             "q": "أين تُرسل ملاحظة تحتاج متابعة؟ / Where should a follow-up observation go?",
@@ -715,7 +715,7 @@
               "إلى المسؤول عبر القناة المعتمدة / To the lead through the agreed channel",
               "إلى حساب عام / To a public account"
             ],
-            "correct": 2
+            "correct": 1
           },
           {
             "q": "أي معلومة تساعد الفريق على تحديد التغير؟ / What helps the team locate a change?",
@@ -733,7 +733,7 @@
               "تفترض أنه وصل / Assume it arrived",
               "تطلب تأكيد الاستلام / Ask for acknowledgement"
             ],
-            "correct": 1
+            "correct": 2
           }
         ]
       }
@@ -920,7 +920,7 @@
           "العنوان الإعلامي وحده / The publicity headline alone",
           "نقاط تقاطع المسارات والانتظار / Route crossings and waiting points"
         ],
-        "correct": 1
+        "correct": 2
       },
       {
         "q": "ما الذي يفيد الزائر الذي يحتاج مسارًا ميسرًا؟ / What helps a visitor needing an accessible route?",
@@ -929,7 +929,7 @@
           "لافتات واضحة ومسار ميسر / Clear signs and an accessible route",
           "إرشاد متأخر بعد الدخول / Late instructions after entry"
         ],
-        "correct": 2
+        "correct": 1
       },
       {
         "q": "ماذا تراجع بجوار المخرج؟ / What do you check near an exit?",
@@ -947,7 +947,7 @@
           "تنتظر انتهاء الوردية / Wait until the shift ends",
           "تبلّغ وفق الخطة / Report under the plan"
         ],
-        "correct": 1
+        "correct": 2
       },
       {
         "q": "ما فائدة المراجعة بعد الفعالية؟ / Why review the event afterwards?",
