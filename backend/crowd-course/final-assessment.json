@@ -1,11 +1,11 @@
 [
   {
-    "q": "What is a crowd according to the course? / ما هو الحشد وفقاً للدورة؟",
+    "q": "What is a crowd? / ما المقصود بالحشد؟",
     "a": [
-      "A single person / شخص واحد",
-      "A permanent building / مبنى ثابت",
-      "A security vehicle / مركبة أمنية",
-      "A temporary concentration of people / تجمّع مؤقت لأشخاص"
+      "A team with permanent assigned roles / فريق دائم له أدوار محددة",
+      "A list of visitors who booked tickets / قائمة زوّار حجزوا تذاكر",
+      "Everyone who uses the venue during the year / كل من يستخدم المكان خلال السنة",
+      "A temporary gathering of people / تجمّع مؤقت لأشخاص"
     ],
     "correct": 3
   },
@@ -120,12 +120,12 @@
     "correct": 0
   },
   {
-    "q": "Where can public-address messages be used? / أين يمكن استخدام رسائل مكبرات الصوت؟",
+    "q": "When giving guidance over a loudspeaker, what matters most? / لما تستخدم مكبر صوت لتوجيه الزوّار، إيه الأهم؟",
     "a": [
-      "Inside a locked vehicle / داخل مركبة مغلقة",
-      "Under a vehicle / تحت مركبة",
-      "Only in offices / في المكاتب فقط",
-      "At the fringe of the crowd / عند أطراف الحشد"
+      "Repeat the announcement from the same point regardless of where people are / كرّر الإعلان من نفس النقطة مهما كان مكان الناس",
+      "Aim the announcement at staff and expect visitors to follow it / وجّه الإعلان للموظفين وتوقّع إن الزوّار يتبعوه",
+      "Turn up the volume without checking whether the words are clear / ارفع الصوت من غير ما تتأكد إن الكلام واضح",
+      "People in the intended area can hear and understand the message / الناس في المكان المقصود يسمعوا الرسالة ويفهموها"
     ],
     "correct": 3
   },
@@ -140,12 +140,12 @@
     "correct": 2
   },
   {
-    "q": "What should security provide to vulnerable people during panic? / ماذا يجب أن يقدم الأمن للفئات الضعيفة أثناء الذعر؟",
+    "q": "How should staff support a visitor who needs help during crowd distress? / لو زائر محتاج مساعدة وسط حالة خوف شديد، الفريق يساعده إزاي؟",
     "a": [
-      "No assistance / عدم تقديم الدعم",
-      "Traffic tickets / مخالفات مرورية",
-      "Immediate first aid and support / الإسعاف الأولي والدعم اللازم حسب الحالة",
-      "More barriers / مزيد من الحواجز"
+      "Give the general announcement without checking what help the visitor needs / اكتفِ بالإعلان العام من غير ما تعرف الزائر محتاج إيه",
+      "Treat every frightened visitor as injured / اعتبر كل زائر خائف مصابًا",
+      "Give calm directions and arrange first aid if needed / قدّم توجيه هادي واطلب الإسعاف الأولي عند الحاجة",
+      "Wait until all visitors have left before offering guidance / استنى لحد ما كل الزوّار يمشوا قبل ما تساعده"
     ],
     "correct": 2
   },
@@ -160,12 +160,12 @@
     "correct": 1
   },
   {
-    "q": "Why may recognized community leaders be useful? / لماذا قد يكون القادة المجتمعيون المقبولون مفيدين؟",
+    "q": "Why ask someone the crowd knows and trusts to speak when people are tense? / ليه نطلب من شخص الجمهور يعرفه ويثق فيه يتكلم وقت التوتر؟",
     "a": [
-      "Their message may calm the crowd / قد تساعد رسالتهم في التهدئة",
-      "They replace all security / يحلّون محل كل أفراد الأمن",
-      "They close all exits / يغلقون جميع المخارج",
-      "They operate fire alarms / يشغّلون إنذارات الحريق"
+      "Their message may reassure people and help them follow guidance / كلامه ممكن يطمّن الناس ويساعدهم يتبعوا التوجيه",
+      "They can replace the event team’s safety plan / يقدر يستغنى عن خطة السلامة بتاعة الفريق",
+      "They can issue instructions without checking with the team / يقدر يدي تعليمات من غير الرجوع للفريق",
+      "Their presence is enough even without a clear message / وجوده يكفي حتى لو ما قالش كلام واضح"
     ],
     "correct": 0
   },
