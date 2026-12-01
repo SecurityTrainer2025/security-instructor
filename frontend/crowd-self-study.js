@@ -10,6 +10,8 @@ let token = '';
 let screens = [];
 let media;
 let learner;
+let finalTimer;
+let finalSubmission = false;
 
 function node(tag, value, parent) {
   const item = document.createElement(tag);
@@ -109,6 +111,7 @@ function quiz(where, questions, submit, numbered = false) {
       throw error;
     }
   }));
+  return form;
 }
 
 const activities = {
@@ -248,6 +251,7 @@ function addActivity(where, id) {
 }
 
 async function openScreen(id) {
+  clearInterval(finalTimer);
   const lesson = await request('/screens/' + encodeURIComponent(id));
   const parent = byId('screen');
   parent.replaceChildren();
@@ -308,17 +312,62 @@ async function openScreen(id) {
 }
 
 async function openFinal() {
+  clearInterval(finalTimer);
   const data = await request('/final-assessment');
+  const exam = await request('/crowd-exam-window', {});
+  if (data.attempts !== exam.attempt) throw new Error('حدّث الصفحة وأعد فتح الاختبار / Reload and reopen the exam');
+  const clockDeadline = performance.now() + new Date(exam.deadline).getTime() - exam.serverNow;
   const parent = byId('screen');
   parent.replaceChildren();
   node('h3', 'الاختبار النهائي / Final assessment', parent);
-  quiz(parent, data.questions, async answers => {
-    const result = await request('/final-assessment', { answers, attempt: data.attempts });
-    status('نتيجة الاختبار النهائي / Final score: ' + result.score + '%');
-    parent.replaceChildren();
-    await refreshProgress(false);
-    byId('finalResult').scrollIntoView({ block: 'center' });
-  }, true);
+  const countdown = node('p', '', parent);
+  countdown.setAttribute('role', 'timer');
+  let pending = Promise.resolve();
+  let answers = [...exam.answers];
+
+  async function submitFinal(values) {
+    if (finalSubmission) return;
+    finalSubmission = true;
+    try {
+      await pending.catch(() => {});
+      const result = await request('/final-assessment', { answers: values, attempt: exam.attempt });
+      clearInterval(finalTimer);
+      status('نتيجة الاختبار النهائي / Final score: ' + result.score + '%');
+      parent.replaceChildren();
+      await refreshProgress(false);
+      byId('finalResult').scrollIntoView({ block: 'center' });
+    } finally {
+      finalSubmission = false;
+    }
+  }
+
+  const form = quiz(parent, data.questions, submitFinal, true);
+  for (const [i, value] of answers.entries()) {
+    if (value >= 0) form.querySelector('input[name="q' + i + '"][value="' + value + '"]').checked = true;
+  }
+  form.addEventListener('change', () => {
+    const values = new FormData(form);
+    answers = data.questions.map((_, i) => values.has('q' + i) ? Number(values.get('q' + i)) : -1);
+    const draft = [...answers];
+    pending = pending.catch(() => {}).then(() => request('/crowd-exam-window', { attempt: exam.attempt, answers: draft }));
+    pending.catch(error => status(error.message, true));
+  });
+
+  function tick() {
+    const seconds = Math.max(0, Math.ceil((clockDeadline - performance.now()) / 1000));
+    countdown.textContent = 'الوقت المتبقي / Time remaining: ' +
+      String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+    if (!seconds) {
+      clearInterval(finalTimer);
+      for (const control of form.elements) control.disabled = true;
+      submitFinal(answers).catch(error => {
+        status(error.message, true);
+        addButton(parent, 'إعادة محاولة التسليم / Retry submission', () => submitFinal(answers));
+      });
+    }
+  }
+  finalTimer = setInterval(tick, 250);
+  tick();
 }
 
 async function refreshProgress(clear) {

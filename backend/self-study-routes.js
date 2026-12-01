@@ -670,13 +670,14 @@ const screenAssessmentHandler=async(req,res)=>{
 const progressHandler=async(req,res)=>{
   return res.status(410).json({message:'Direct progress updates are disabled. Submit the server-validated learning-screen assessment instead.'});
 };
-// Expanded Traffic only: persistent, server-authoritative exam window.
+const timedFinal = row => expandedTraffic(row) || row.courseSlug === crowdCurriculum.slug;
+// Persistent, server-authoritative exam window.
 const trafficExamWindow=async(req,res)=>{
  try{
   const row=req.selfStudy,p=row.progress||baseProgress(),attempt=Number(p.finalAttempts||0);
-  if(!expandedTraffic(row))return res.json({ok:true,timed:false});
+  if(!timedFinal(row))return res.json({ok:true,timed:false});
   const required=screensFor(row.courseSlug,row).filter(s=>s.assessmentRequired!==false&&s.questions?.length);
-  if(!required.length||!required.every(s=>Number(p.screenScores?.[s.id]?.score||0)>=80)||!p.feedbackSubmittedAt||p.finalPassed||attempt>=maxFinalAttempts(row))return res.status(403).json({message:'Final assessment unavailable'});
+  if(!required.length||!required.every(s=>Number(p.screenScores?.[s.id]?.score||0)>=80)||(feedbackRequired(row.courseSlug)&&!p.feedbackSubmittedAt)||p.finalPassed||attempt>=maxFinalAttempts(row))return res.status(403).json({message:'Final assessment unavailable'});
   const draft=req.body?.answers;
   if(draft!==undefined&&(req.body.attempt!==attempt||!Array.isArray(draft)||draft.length!==30||
     !draft.every(v=>Number.isInteger(v)&&v>=-1&&v<=3)))return res.status(400).json({message:'Invalid exam draft'});
@@ -709,7 +710,7 @@ const finalHandler=async(req,res)=>{
     if(p.finalPassed)return res.status(409).json({message:'The final assessment has already been passed. / تم اجتياز الاختبار النهائي بالفعل.'});
     if(attempts>=maxFinalAttempts(req.selfStudy))return res.status(403).json({message:'No final-assessment attempts remain. / لا توجد محاولات متبقية للاختبار النهائي.'});
     let answers=Array.isArray(req.body?.answers)?req.body.answers:[];
-    const timed=expandedTraffic(req.selfStudy);
+    const timed=timedFinal(req.selfStudy);
     const exam=req.selfStudy.trafficExam;
     let expired=false;
     if(timed){
@@ -717,7 +718,7 @@ const finalHandler=async(req,res)=>{
       expired=Date.now()>=new Date(exam.deadline).getTime();
       if(expired)answers=exam.answers;
     }
-    if(expandedTraffic(req.selfStudy)&&req.body?.attempt!==attempts)
+    if(timed&&req.body?.attempt!==attempts)
       return res.status(409).json({message:'Reload the current exam before submitting. / أعد تحميل الاختبار الحالي قبل الإرسال.'});
     const finalBank=orderedFinalFor(req.selfStudy.courseSlug,req.selfStudy.accessId||req.selfStudy.enrollmentId,attempts,req.selfStudy);
     if(!Array.isArray(answers)||answers.length!==finalBank.length||(timed&&!answers.every(v=>Number.isInteger(v)&&v>=(expired?-1:0)&&v<=3)))return res.status(400).json({message:'Please answer all 30 questions.'});
@@ -727,7 +728,7 @@ const finalHandler=async(req,res)=>{
     const finalPassed=!!p.finalPassed||score>=70;
     const finalScores=[...(p.finalScores||[]),{score,correct,total:finalBank.length,attempt:finalAttempts,passed:score>=70,updatedAt:new Date()}];
     const updated={...p,finalAttempts,finalBestScore,finalPassed,finalScores};
-    const versioned=expandedTraffic(req.selfStudy);
+    const versioned=timed;
     const access=mongoose.connection.collection('selfstudyaccess');
     if(versioned){
       const deadlineCheck=expired?{$lte:new Date()}:{$gt:new Date()};
@@ -899,5 +900,6 @@ function register(app,requireAdmin){
   app.post('/api/self-study/certificate',sessionHandler,certificateRetryHandler);
   app.post('/api/self-study/final-assessment',sessionHandler,finalHandler);
   app.post('/api/self-study/traffic-exam-window',sessionHandler,trafficExamWindow);
+  app.post('/api/self-study/crowd-exam-window',sessionHandler,(req,res)=>req.selfStudy.courseSlug===crowdCurriculum.slug?trafficExamWindow(req,res):res.sendStatus(404));
 }
 module.exports={register};
