@@ -111,6 +111,142 @@ function quiz(where, questions, submit, numbered = false) {
   }));
 }
 
+const activities = {
+  "cl1s1": [
+    "توقفت مجموعة صغيرة عند مدخل الفعالية وبدأ ناس غيرها يقفوا معاهم. إيه اللي هتلاحظه؟",
+    "A small group stops at the entrance and others join them. What would you observe?",
+    [
+      "حدّد مكان التجمّع.",
+      "لاحظ عدد الناس والمساحة المتاحة.",
+      "سجّل هل الحركة مستمرة ولا بدأت تبطّأ."
+    ],
+    [
+      "Identify where people are gathering.",
+      "Note how many people are there and how much space they have.",
+      "Record whether movement continues or is slowing."
+    ]
+  ],
+  "cl1s2": [
+    "الطابور النهارده أطول من المعتاد. تسجّل إيه عشان تقارنه ببكرة؟",
+    "Today’s queue is longer than usual. What would you record to compare it with tomorrow?",
+    [
+      "اكتب الوقت والمكان.",
+      "صف امتداد الطابور واتجاه الحركة.",
+      "قارن في وقت وظروف متشابهة."
+    ],
+    [
+      "Record the time and location.",
+      "Describe the queue’s extent and direction.",
+      "Compare observations from similar times and conditions."
+    ]
+  ],
+  "cl2s1": [
+    "العرض خلص وبعض الزوّار اتجهوا لنقطة الخدمة. إزاي توصف التجمّع دلوقتي؟",
+    "The show ends and some visitors head to a service point. How would you describe the gathering now?",
+    [
+      "حدّد سبب التجمّع الجديد.",
+      "صف اتجاه الناس.",
+      "سجّل مكان الانتظار."
+    ],
+    [
+      "Identify the new purpose of the gathering.",
+      "Describe where people are going.",
+      "Note where they are waiting."
+    ]
+  ],
+  "cl2s2": [
+    "الطابور وقف عند المدخل، والناس اللي وراه مش عارفة تتقدّم. هتعمل إيه؟",
+    "The queue stops at the entrance and people behind it cannot move forward. What would you do?",
+    [
+      "حدّد المكان والوقت.",
+      "صف اللي حصل وتأثيره على الحركة.",
+      "بلّغ المسؤول بالطريقة المتفق عليها."
+    ],
+    [
+      "Identify the location and time.",
+      "Describe what happened and how it affected movement.",
+      "Notify the lead through the agreed channel."
+    ]
+  ],
+  "cl3s1": [
+    "زائر سمع توجيهين مختلفين وسألك يمشي منين. هترد عليه إزاي؟",
+    "A visitor heard conflicting directions and asks where to go. How would you respond?",
+    [
+      "اسمع سؤاله بهدوء.",
+      "تأكّد من الطريق المعتمد.",
+      "ادّيه توجيهًا قصيرًا وواضحًا."
+    ],
+    [
+      "Listen calmly to the question.",
+      "Confirm the approved route.",
+      "Give a short, clear direction."
+    ]
+  ],
+  "cl4s1": [
+    "وردية جديدة هتستلم وفيه ملاحظة عن طابور محتاج متابعة. هتسلّمها إزاي؟",
+    "A new shift is starting and a queue still needs attention. How would you hand it over?",
+    [
+      "اذكر المكان وآخر ملاحظة.",
+      "وضّح المطلوب متابعته.",
+      "حدّد مين هيستلم واطلب تأكيد الاستلام."
+    ],
+    [
+      "Give the location and latest observation.",
+      "Explain what still needs follow-up.",
+      "Identify who takes over and confirm receipt."
+    ]
+  ],
+  "cl5s1": [
+    "زائر بيستخدم كرسي متحرك، واللافتة بتدل على طريق فيه سلالم. هتعمل إيه؟",
+    "A wheelchair user sees a sign directing them to stairs. What would you do?",
+    [
+      "تأكّد من الطريق الميسّر المتاح.",
+      "دلّ الزائر عليه بكلمات واضحة.",
+      "بلّغ المسؤول عن اللافتة عشان تتراجع."
+    ],
+    [
+      "Confirm the available accessible route.",
+      "Give the visitor clear directions.",
+      "Report the sign so it can be reviewed."
+    ]
+  ]
+};
+
+function addActivity(where, id) {
+  const activity = activities[id];
+  if (!activity) return;
+  const [promptAr, promptEn, stepsAr, stepsEn] = activity;
+  const section = node('section', '', where);
+  node('h3', 'جرّب بنفسك / Try it yourself', section);
+  node('p', promptAr, section);
+  node('p', promptEn, section).dir = 'ltr';
+  const form = node('form', '', section);
+  const label = node('label', 'اكتب ردّك / Write your response', form);
+  const response = node('textarea', '', label);
+  response.dir = 'auto';
+  response.rows = 3;
+  response.maxLength = 1000;
+  response.required = true;
+  const button = node('button', 'اعرض الإجابة النموذجية / Show model answer', form);
+  button.type = 'submit';
+  const model = node('div', '', section);
+  model.hidden = true;
+  model.setAttribute('aria-live', 'polite');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!response.value.trim()) { response.focus(); return; }
+    if (!model.hidden) return;
+    node('p', 'شكرًا على مشاركتك. قارن ردّك بالخطوات التالية. / Compare your response with these steps.', model);
+    for (const [lang, points] of [['ar', stepsAr], ['en', stepsEn]]) {
+      const list = node('ol', '', model);
+      list.lang = lang;
+      list.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      points.forEach(point => node('li', point, list));
+    }
+    model.hidden = false;
+  });
+}
+
 async function openScreen(id) {
   const lesson = await request('/screens/' + encodeURIComponent(id));
   const parent = byId('screen');
@@ -137,6 +273,7 @@ async function openScreen(id) {
     cl2s2: 'queue-observation', cl3s1: 'visitor-guidance', cl5s1: 'accessible-event'
   }[id];
   addVideo(parent, media.scenarios[scenario]);
+  addActivity(parent, id);
   quiz(parent, lesson.questions, async (answers, feedback) => {
     const result = await request('/screens/' + encodeURIComponent(id) + '/assessment', { answers });
     const message = result.passed
