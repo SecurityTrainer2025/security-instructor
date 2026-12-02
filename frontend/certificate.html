@@ -387,9 +387,12 @@ try{
   if(!r.ok)throw new Error(d.message||'Certificate not found');
   if(traffic&&(!d.valid||d.courseId!=='CRS-TRAFFIC-001'||d.certificateId!==id))
     throw new Error('Traffic certificate could not be verified');
+  const crowd=d.courseId==='CRS-CROWD-001';
+  const modern=traffic||crowd;
+  if(crowdStaging&&(!crowd||d.certificateId!==id))throw new Error('Crowd certificate could not be verified');
   const text=(v,f='—')=>v===null||v===undefined||String(v).trim()===''?f:String(v).trim();
   document.getElementById('name').textContent=text(d.recipientNameEn||d.recipientNameAr);
-  if(!traffic)requestAnimationFrame(()=>{const el=document.getElementById('name');if(window.matchMedia('(max-width:760px)').matches){el.style.whiteSpace='normal';el.style.width='100%';el.style.maxWidth='100%';el.style.fontSize='';return;}const max=Math.floor(el.parentElement.clientWidth*.92);let size=35;el.style.whiteSpace='nowrap';el.style.width='max-content';el.style.maxWidth='none';el.style.fontSize=size+'px';while(el.scrollWidth>max&&size>24){size-=1;el.style.fontSize=size+'px';}});
+  if(!modern)requestAnimationFrame(()=>{const el=document.getElementById('name');if(window.matchMedia('(max-width:760px)').matches){el.style.whiteSpace='normal';el.style.width='100%';el.style.maxWidth='100%';el.style.fontSize='';return;}const max=Math.floor(el.parentElement.clientWidth*.92);let size=35;el.style.whiteSpace='nowrap';el.style.width='max-content';el.style.maxWidth='none';el.style.fontSize=size+'px';while(el.scrollWidth>max&&size>24){size-=1;el.style.fontSize=size+'px';}});
   document.getElementById('courseEn').textContent=text(d.courseNameEn);
   document.getElementById('courseAr').textContent=text(d.courseNameAr);
   document.getElementById('date').textContent=d.issuedAt?new Date(d.issuedAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',...(traffic?{timeZone:'Africa/Cairo'}:{})}):'—';
@@ -403,15 +406,15 @@ try{
   const durationBox=durationValue.closest('.metaBox');
   const levelBox=levelValue.closest('.metaBox');
   durationBox.hidden=dh==='';
-  levelBox.hidden=courseLevel==='—';
+  levelBox.hidden=!courseLevel||courseLevel==='—';
   document.getElementById('courseMeta').hidden=dh===''&&courseLevel==='—';
   durationValue.innerHTML=dh!==''?'<strong>'+String(dh).replace(/</g,'&lt;')+' Hours</strong> | '+String(dh).replace(/</g,'&lt;')+' ساعة':'';
   levelValue.textContent=courseLevel==='—'?'':courseLevel;
   document.getElementById('signature').textContent='Abdallah Shalaby';
-  if(traffic){
+  if(modern){
     const certificate=document.getElementById('certificate');
     certificate.classList.add('traffic-certificate');
-    document.title='SI Traffic Certificate — '+d.certificateId;
+    document.title=(crowd?'SI Crowd Management Certificate — ':'SI Traffic Certificate — ')+d.certificateId;
     if(d.recipientNameAr&&d.recipientNameEn){
       const arabicName=document.createElement('p');
       arabicName.className='traffic-arabic-name';
@@ -426,10 +429,10 @@ try{
     earned.textContent=Number.isFinite(d.score)?d.score+'%':'Passed / اجتاز';
     const threshold=document.createElement('bdi');
     threshold.dir='ltr';
-    threshold.textContent=d.passScore+'%';
+    threshold.textContent=(d.passScore??70)+'%';
     levelValue.replaceChildren(earned,' • Pass mark / حد النجاح: ',threshold);
     document.getElementById('idNumber').closest('.row').hidden=true;
-    if(window.SI_TRAFFIC_MODE==='staging'){
+    if(crowdStaging||(traffic&&window.SI_TRAFFIC_MODE==='staging')){
       const notice=document.createElement('span');
       notice.className='traffic-review';
       notice.textContent='STAGING REVIEW / شهادة تجريبية للمراجعة';

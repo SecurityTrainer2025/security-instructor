@@ -109,7 +109,8 @@ const CERTIFICATE_TOPIC_MAP={
   ]
 };
 function certificateTopics(slug,courseTopics=[]){
-  const key=String(slug||'').trim().toLowerCase();
+  const raw=String(slug||'').trim().toLowerCase();
+  const key=raw==='crs-crowd-001'?'crowd-management-event-security':raw;
   if(CERTIFICATE_TOPIC_MAP[key])return CERTIFICATE_TOPIC_MAP[key];
   return Array.isArray(courseTopics)?courseTopics.slice(0,5):[];
 }
@@ -156,7 +157,7 @@ async function issueForEnrollment(enrollmentId){
   const courseQuery=mongoose.Types.ObjectId.isValid(String(e.courseId||''))?{_id:new mongoose.Types.ObjectId(String(e.courseId))}:{$or:[{code:e.courseId},{slug:e.courseId}]};
   const course=await mongoose.connection.collection('trainingcourses').findOne(courseQuery);
   const trainingTopics=certificateTopics(course?.slug||e.courseId,course?.trainingTopics);
-  const durationHours=course?.durationHours??e.durationHours??(/fire\s+safety|emergency\s+response/i.test(e.courseNameEn||course?.nameEn||course?.en||'')?24:null);
+  const durationHours=course?.durationHours??e.durationHours??(e.courseId==='CRS-CROWD-001'?24:null)??(/fire\s+safety|emergency\s+response/i.test(e.courseNameEn||course?.nameEn||course?.en||'')?24:null);
   const level=course?.level||e.level||'';
   const trainerName=course?.trainerName||course?.instructor||e.trainerName||'';
   const signatureName=course?.signatureName||trainerName;
@@ -337,7 +338,7 @@ function registerTrainingCertificateDirectRoutes(app){
       const courseQuery=mongoose.Types.ObjectId.isValid(String(cert.courseId||''))?{_id:new mongoose.Types.ObjectId(String(cert.courseId))}:{$or:[{code:cert.courseId},{slug:cert.courseId},{id:cert.courseId},{nameEn:cert.courseNameEn},{courseNameEn:cert.courseNameEn},{en:cert.courseNameEn}]};
       const course=await mongoose.connection.collection('trainingcourses').findOne(courseQuery);
       const legacy=LEGACY_COURSE_META[cert.trainingId||cert.courseId]||{};
-      const durationHours=cert.durationHours??course?.durationHours??legacy.durationHours??'';
+      const durationHours=cert.durationHours??course?.durationHours??legacy.durationHours??(cert.courseId==='CRS-CROWD-001'?24:'');
       const level=cert.level||course?.level||legacy.level||'';
       const trainingTopics=certificateTopics(course?.slug||cert.courseId,Array.isArray(cert.trainingTopics)&&cert.trainingTopics.length?cert.trainingTopics:(Array.isArray(course?.trainingTopics)?course.trainingTopics:(legacy.trainingTopics||[])));
       const trainerName=cert.trainerName||course?.trainerName||course?.instructor||'';

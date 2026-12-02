@@ -403,12 +403,12 @@ async function refreshProgress(clear) {
     addButton(navigation, 'الاختبار النهائي / Final assessment', openFinal);
   }
   if (learner.certificateId) {
-    const line = node('p', 'رقم الشهادة / Certificate ID: ' + learner.certificateId + ' · ', navigation);
+    const line = node('p', 'رقم الشهادة / Certificate ID: ' + learner.certificateId + ' · ', result);
     const link = node('a', 'عرض الشهادة / View certificate', line);
     link.href = 'certificate.html?crowd=1&id=' + encodeURIComponent(learner.certificateId);
   }
   else if (learner.finalPassed && learner.certificateEnabled) {
-    addButton(navigation, 'إصدار الشهادة / Issue certificate', async () => {
+    addButton(result, 'إصدار الشهادة / Issue certificate', async () => {
       await request('/certificate', {});
       await refreshProgress(false);
     });
