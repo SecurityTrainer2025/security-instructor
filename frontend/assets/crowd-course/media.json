@@ -1,0 +1,63 @@
+{
+  "intro": [
+    "gathering-types.png",
+    "course-overview.png"
+  ],
+  "lessons": {
+    "cl1s1": [
+      "queue.png",
+      "space.png"
+    ],
+    "cl1s2": [
+      "baseline.png"
+    ],
+    "cl2s1": [
+      "purpose.png"
+    ],
+    "cl2s2": [
+      "movement.png"
+    ],
+    "cl3s1": [
+      "directions.png",
+      "status-update.png"
+    ],
+    "cl4s1": [
+      "briefing.png",
+      "shift-handover.png"
+    ],
+    "cl5s1": [
+      "accessibility.png",
+      "review.png"
+    ]
+  },
+  "unitOpenings": {
+    "cl1": "queue.png",
+    "cl2": "purpose.png",
+    "cl3": "directions.png",
+    "cl4": "briefing.png",
+    "cl5": "accessibility.png"
+  },
+  "scenarios": {
+    "queue-observation": {
+      "video": "queue-observation.mp4",
+      "captions": {
+        "ar": "queue-observation.ar.vtt",
+        "en": "queue-observation.en.vtt"
+      }
+    },
+    "visitor-guidance": {
+      "video": "visitor-guidance.mp4",
+      "captions": {
+        "ar": "visitor-guidance.ar.vtt",
+        "en": "visitor-guidance.en.vtt"
+      }
+    },
+    "accessible-event": {
+      "video": "accessible-event.mp4",
+      "captions": {
+        "ar": "accessible-event.ar.vtt",
+        "en": "accessible-event.en.vtt"
+      }
+    }
+  }
+}

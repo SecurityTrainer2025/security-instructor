@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>إدارة الحشود وتأمين الفعاليات | Security Instructor</title>
+  <style>
+    :root{color-scheme:dark;--navy:#0b1f33;--panel:#102a43;--gold:#e2c486;--ink:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0;background:var(--navy);color:var(--ink);font:18px/1.75 Arial,sans-serif}
+    main{max-width:1140px;margin:auto;padding:1rem}header{padding-block:1rem;border-bottom:1px solid #36516a}
+    header img{width:56px;vertical-align:middle;margin-inline-end:.5rem;border-radius:50%}
+    h1,h2,h3{color:var(--gold);line-height:1.35}h1{font-size:clamp(1.65rem,4vw,2.6rem)}
+    section,fieldset{background:var(--panel);border:1px solid #36516a;border-radius:.7rem;padding:1rem;margin-block:1rem}
+    a{color:var(--gold)}button,input,select{font:inherit}button{padding:.55rem 1rem;background:var(--gold);color:#102239;border:0;border-radius:.4rem;cursor:pointer}
+    button:disabled{opacity:.5;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:2px}
+    label{display:block;margin-block:.5rem}input:not([type=checkbox]):not([type=radio]),select{display:block;width:100%;padding:.4rem .6rem}
+    .columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.actions{display:flex;gap:.6rem;flex-wrap:wrap}
+    img,video{max-width:100%;border-radius:.5rem}figure{margin:0}figure img,video{width:100%;display:block}
+    [hidden]{display:none!important}progress{width:100%;accent-color:#e2c486}.error{color:#ffd0c9}
+    fieldset{min-width:0;font-size:19px}legend{font-size:21px;font-weight:700;padding-inline:.35rem}
+    .columns ul{font-size:19px}.submit-result{font-weight:700;color:var(--gold)}
+    @media(max-width:680px){.columns{grid-template-columns:1fr}}
+  </style>
+  <script defer src="crowd-self-study.js?v=crowd-certificate-result-1"></script>
+</head>
+<body>
+<main>
+  <header><img src="assets/traffic-practice/si-logo.jpg" alt="">Security Instructor · نسخة الاختبار / Staging</header>
+  <a href="index.html#courses">العودة إلى الدورات / Back to courses</a>
+  <h1>إدارة الحشود وتأمين الفعاليات</h1>
+  <p lang="en" dir="ltr">Crowd Management &amp; Event Security</p>
+  <p id="notice" role="status" aria-live="polite">جارٍ تحميل الدورة / Loading course</p>
+  <section id="intro" hidden>
+    <h2>مقدمة الدورة / Course introduction</h2>
+    <h3>تعريفات أساسية / Key definitions</h3>
+    <p>تخيّل إنك بتستقبل زوّار فعالية لأول مرة. هتساعدهم يعرفوا طريقهم بسهولة، وتلاحظ لو الحركة بدأت تبطّأ.</p>
+    <p lang="en" dir="ltr">Imagine welcoming visitors to an event for the first time. You help them find their way and notice when movement begins to slow.</p>
+    <dl><dt>أمن الفعاليات / Event security</dt><dd>حماية الزوّار والعاملين قبل الفعالية وأثناءها وعند المغادرة. / Protecting visitors and staff before, during and as people leave an event.</dd><dt>إدارة الحشود / Crowd management</dt><dd>تنظيم دخول الناس وحركتهم وخروجهم عشان يتحركوا بأمان. / Organizing entry, movement and exit so people can move safely.</dd></dl>
+    <div class="columns">
+      <figure><img src="assets/crowd-course/gathering-types.png" alt="جمهور فعالية وطابور عند محطة / Event attendees and a transit queue"><figcaption>الحشد مجموعة أشخاص يجمعهم مكان أو غرض أو حدث. / A crowd is a group brought together by a place, purpose or event.</figcaption></figure>
+      <figure><img src="assets/crowd-course/course-overview.png" alt="فريق فعالية يوجه الزوار / Event stewards guide visitors"><figcaption>هتتعلم تلاحظ حركة الحشود، وتوجّه الزوار بوضوح، وتنسّق مع فريق الفعالية. / Learn to observe crowd movement, guide visitors and coordinate with the event team.</figcaption></figure>
+    </div>
+  </section>
+  <section id="registration" hidden>
+    <h2>التسجيل التجريبي / Test registration</h2>
+    <form id="register">
+      <div class="columns">
+        <label>الاسم الثلاثي بالعربية / Arabic full name<input name="arabicName" required maxlength="180"></label>
+        <label>الاسم الثلاثي بالإنجليزية / English full name<input name="englishName" required maxlength="180" dir="ltr"></label>
+        <label>البريد الإلكتروني / Email<input name="email" type="email" required maxlength="180" dir="ltr"></label>
+        <label>الهاتف / Phone<input name="mobile" type="tel" required maxlength="40" dir="ltr"></label>
+        <label>نوع المعرّف / ID type<select name="idType"><option value="passport">جواز سفر / Passport</option><option value="national_id">هوية وطنية / National ID</option><option value="iqama">إقامة / Iqama</option></select></label>
+        <label>رقم معرّف تجريبي / Test ID number<input name="idNumber" required maxlength="40" dir="ltr"></label>
+      </div>
+      <label><input name="consent" type="checkbox" required> أوافق على استخدام بيانات التسجيل في الاختبار / I consent to the use of registration data for this test</label>
+      <button type="submit">إرسال رابط الدخول / Send access link</button>
+    </form>
+    <h3>إعادة إرسال رابط الدخول / Resend access link</h3>
+    <form id="recover">
+      <label>رقم التسجيل / Enrollment ID<input name="enrollmentId" required dir="ltr"></label>
+      <label>البريد الإلكتروني / Email<input name="email" type="email" required dir="ltr"></label>
+      <button type="submit">إرسال الرابط / Resend link</button>
+    </form>
+  </section>
+  <section id="learning" hidden>
+    <h2>تقدّمك / Your progress</h2>
+    <progress id="progress" max="12" value="0"></progress>
+    <p id="progressText"></p>
+    <section id="finalResult" aria-live="polite" hidden></section>
+    <div class="actions" id="navigation"></div>
+    <div id="screen"></div>
+  </section>
+</main>
+</body>
+</html>
