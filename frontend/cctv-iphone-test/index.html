@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>SI CCTV Simulator | Prototype 0.1</title>
+  <style>
+    :root{
+      --bg:#0b0f12;
+      --line:rgba(255,255,255,.08);
+      --text:#e7eef6;
+      --muted:#a8b3c2;
+      --green:#4caf50;
+      --green2:#61d56a;
+      --red:#ff3b30;
+      --shadow:0 20px 60px rgba(0,0,0,.55);
+      --radius:10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Helvetica Neue", sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: var(--bg);
+      color:var(--text);
+      font-family:var(--sans);
+      overflow:hidden;
+    }
+    .app{
+      height:100%;
+      display:grid;
+      grid-template-columns: 1.55fr 0.85fr;
+      gap:10px;
+      padding:10px;
+    }
+
+    /* LEFT: camera wall */
+    .wall{
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      background: #0a0e12;
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      min-width:0;
+    }
+    .grid{
+      flex:1 1 auto;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap:0;
+      min-height:0;
+    }
+    .cam{
+      position:relative;
+      border:1px solid rgba(255,255,255,.06);
+      background: #05080b;
+      overflow:hidden;
+      min-width:0;
+      min-height:0;
+    }
+    .cam.selected{
+      outline:2px solid var(--green);
+      outline-offset:-2px;
+    }
+
+    .camHeader{
+      position:absolute;
+      left:0; right:0; top:0;
+      height:40px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 10px;
+      background: linear-gradient(180deg, rgba(26,32,40,.92), rgba(20,26,33,.82));
+      border-bottom:1px solid rgba(255,255,255,.06);
+      font-family:var(--mono);
+      font-size:14px;
+      z-index:3;
+      letter-spacing:.2px;
+    }
+    .camHeader .left{opacity:.95; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .camHeader .reset{
+      color:var(--green2);
+      cursor:pointer;
+      font-weight:800;
+      user-select:none;
+    }
+    .camHeader .reset:hover{filter:brightness(1.2)}
+
+    .camBody{position:absolute; inset:40px 0 0 0; background:#000;}
+
+    .media{
+      position:absolute;
+      inset:0;
+      display:grid;
+      place-items:center;
+      overflow:hidden;
+      background:
+        radial-gradient(1200px 600px at 40% 20%, rgba(76,175,80,.08), transparent 55%),
+        radial-gradient(900px 500px at 80% 10%, rgba(97,213,106,.05), transparent 60%),
+        #070b0f;
+    }
+    .media img, .media video{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      transform-origin:center center;
+      user-select:none;
+      pointer-events:none;
+      filter:contrast(1.02) saturate(1.02);
+      will-change: transform;
+    }
+    .placeholder{
+      color:var(--muted);
+      font-family:var(--mono);
+      font-size:13px;
+      opacity:.85;
+      padding:12px;
+      text-align:center;
+      line-height:1.5;
+    }
+
+    .rec{
+      position:absolute;
+      left:12px;
+      top:56px;
+      z-index:4;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      font-family:var(--mono);
+      font-size:16px;
+      color:#fff;
+      text-shadow:0 2px 10px rgba(0,0,0,.8);
+      pointer-events:none;
+    }
+    .rec .dot{
+      width:10px;height:10px;border-radius:999px;
+      background: var(--red);
+      box-shadow:0 0 0 4px rgba(255,59,48,.18);
+    }
+
+    .stamp{
+      position:absolute;
+      left:10px;
+      bottom:10px;
+      z-index:4;
+      font-family:var(--mono);
+      font-size:16px;
+      color:#eaeef6;
+      text-shadow:0 2px 12px rgba(0,0,0,.85);
+      opacity:.97;
+      pointer-events:none;
+      line-height:1.15;
+    }
+    .stamp .elapsed{
+      margin-top:6px;
+      display:inline-block;
+      font-size:14px;
+      color:#dbe7f6;
+      opacity:.92;
+    }
+
+    .miniBtns{
+      position:absolute;
+      right:10px;
+      bottom:10px;
+      z-index:4;
+      display:flex;
+      gap:8px;
+    }
+    .miniBtn{
+      width:34px;height:34px;border-radius:8px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(10,12,15,.55);
+      backdrop-filter: blur(6px);
+      display:grid;
+      place-items:center;
+      cursor:pointer;
+      user-select:none;
+      pointer-events:auto;
+    }
+    .miniBtn:hover{filter:brightness(1.15)}
+    .miniBtn svg{opacity:.9}
+
+    /* RIGHT: panel */
+    .panel{
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      background: linear-gradient(180deg, rgba(20,26,33,.92), rgba(12,17,22,.90));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      min-width:0;
+    }
+    .fullBtn{
+      background: var(--green);
+      color:#fff;
+      font-weight:900;
+      border:none;
+      padding:12px 14px;
+      font-size:18px;
+      cursor:pointer;
+      user-select:none;
+    }
+    .fullBtn:hover{filter:brightness(1.05)}
+    .panelInner{
+      padding:12px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      min-height:0;
+      overflow:auto;
+    }
+    .box{
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.03);
+      border-radius:12px;
+      padding:12px;
+    }
+    .box h3{
+      margin:0 0 10px 0;
+      font-size:18px;
+      letter-spacing:.2px;
+    }
+
+    .key{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-width:26px;
+      padding:4px 8px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.22);
+      color:var(--text);
+      font-family:var(--mono);
+      font-size:13px;
+      gap:6px;
+      white-space:nowrap;
+    }
+    .hint{
+      color:var(--muted);
+      font-size:13px;
+      font-family:var(--mono);
+      margin-top:6px;
+      opacity:.9;
+      line-height:1.5;
+    }
+
+    /* PTZ */
+    .ptzGrid{
+      display:grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap:12px;
+      align-items:center;
+    }
+    .speedWrap{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:10px;
+    }
+    .speedTitle{
+      width:100%;
+      display:flex;
+      justify-content:space-between;
+      color:var(--muted);
+      font-weight:900;
+      letter-spacing:.2px;
+    }
+    input[type="range"]{
+      width:100%;
+      accent-color: var(--green2);
+    }
+    .speedNum{
+      width:44px;height:44px;border-radius:10px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.24);
+      display:grid; place-items:center;
+      font-family:var(--mono);
+      font-weight:900;
+      font-size:16px;
+    }
+
+    .ptzPad{
+      width:210px;height:210px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.07), rgba(0,0,0,.18));
+      position:relative;
+      display:grid;
+      place-items:center;
+      margin:0 auto;
+      user-select:none;
+    }
+    .ptzRing{
+      width:150px;height:150px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      display:grid;
+      place-items:center;
+      position:relative;
+    }
+    .ptzCenter{
+      width:64px;height:64px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.18);
+      display:grid;
+      place-items:center;
+      gap:6px;
+      font-family:var(--mono);
+      font-weight:900;
+    }
+    .ptzCenter .zbtn{
+      width:26px;height:26px;border-radius:10px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.22);
+      display:grid;
+      place-items:center;
+      cursor:pointer;
+      pointer-events:auto;
+    }
+    .ptzCenter .zbtn:hover{filter:brightness(1.15)}
+
+    .arrowBtn{
+      position:absolute;
+      width:46px;height:46px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+      display:grid;
+      place-items:center;
+      cursor:pointer;
+      pointer-events:auto;
+    }
+    .arrowBtn:hover{filter:brightness(1.2)}
+    .arrowBtn.up{top:10px; left:50%; transform:translateX(-50%)}
+    .arrowBtn.down{bottom:10px; left:50%; transform:translateX(-50%)}
+    .arrowBtn.left{left:10px; top:50%; transform:translateY(-50%)}
+    .arrowBtn.right{right:10px; top:50%; transform:translateY(-50%)}
+
+    .btnCol{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      align-items:stretch;
+    }
+    .btn{
+      display:flex;
+      align-items:center;
+      justify-content:flex-start;
+      gap:10px;
+      padding:12px 12px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+      color:var(--text);
+      cursor:pointer;
+      user-select:none;
+      font-weight:900;
+    }
+    .btn:hover{filter:brightness(1.15)}
+    .btn .ico{
+      width:34px;height:34px;border-radius:10px;
+      border:1px solid rgba(255,255,255,.10);
+      display:grid;place-items:center;
+      background: rgba(255,255,255,.04);
+    }
+
+    /* Video playback box */
+    .vHeader{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      color:var(--muted);
+      font-weight:900;
+      letter-spacing:.2px;
+      margin-bottom:10px;
+    }
+    .badge{
+      font-family:var(--mono);
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.22);
+      padding:6px 10px;
+      border-radius:10px;
+      font-weight:900;
+      color:var(--text);
+      min-width:92px;
+      text-align:center;
+    }
+    .vBtnRow{
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap:10px;
+      margin-top:10px;
+    }
+    .vBtn{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      padding:10px 10px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+      color:var(--text);
+      cursor:pointer;
+      user-select:none;
+      font-weight:900;
+    }
+    .vBtn:hover{filter:brightness(1.15)}
+    .vBtn small{font-weight:800;color:var(--muted)}
+
+    .twoRow{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+      margin-top:10px;
+    }
+    .toggleBtn{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      padding:12px 12px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+      color:var(--text);
+      cursor:pointer;
+      user-select:none;
+      font-weight:900;
+    }
+    .toggleBtn:hover{filter:brightness(1.15)}
+    .toggleBtn.active{
+      outline:2px solid var(--green);
+      outline-offset:-2px;
+    }
+    .toggleBtn .pill{
+      font-family:var(--mono);
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.22);
+      padding:4px 8px;
+      border-radius:999px;
+      font-size:12px;
+      color:#dbe7f6;
+    }
+
+    /* Screenshots */
+    .shots{min-height:170px;display:flex;flex-direction:column;gap:10px;}
+    .shotGrid{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap:8px;
+    }
+    .shot{
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:10px;
+      overflow:hidden;
+      background:#06090c;
+      aspect-ratio: 16/10;
+      cursor:pointer;
+      position:relative;
+    }
+    .shot img{width:100%;height:100%;object-fit:cover;display:block;}
+    .shot .idx{
+      position:absolute;
+      left:6px; top:6px;
+      font-family:var(--mono);
+      font-size:12px;
+      color:#fff;
+      background: rgba(0,0,0,.55);
+      border:1px solid rgba(255,255,255,.12);
+      padding:2px 6px;
+      border-radius:8px;
+    }
+    .emptyShots{
+      color:var(--muted);
+      text-align:center;
+      padding:24px 12px;
+      border:1px dashed rgba(255,255,255,.12);
+      border-radius:12px;
+    }
+    .hidden{display:none}
+
+    @media (max-width: 1200px){
+      body{overflow:auto}
+      .app{grid-template-columns:1fr; height:auto}
+      .panel{min-height:520px}
+      .wall{min-height:520px}
+    }
+  
+    :root{--bg:#0B1F33;--green:#C8A96B;--green2:#C8A96B} .sihead{padding:12px;background:#102A43;color:#C8A96B;display:grid;gap:8px}.sihead small{color:#fff}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.toolbar button,.toolbar select{background:#081725;color:white;border:1px solid #C8A96B;border-radius:6px;padding:9px;min-height:44px}.grid{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));grid-template-rows:none;align-content:start;gap:3px;flex:none}.cam{aspect-ratio:16/10;min-height:112px}.cam[hidden]{display:none}.camHeader{height:28px;font-size:11px;padding:0 5px}.camBody{inset:28px 0 0}.cam .rec{display:none}.cam.has-media .rec{display:flex}.cam .rec span:last-child{font-size:0}.cam .rec span:last-child:after{content:'SIM';font-size:10px}.cam .placeholder{font-size:10px}.wall{overflow:auto;min-height:0}.app{height:auto;min-height:100%;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}body{overflow:auto}.panel{min-width:0}.arrowBtn,.zbtn{touch-action:none}.expanded .panel{display:none}.expanded .app{grid-template-columns:1fr}.expanded .wall{min-height:90vh}.expanded #exitView{display:block}#exitView{display:none;min-height:44px}.exercise{padding:12px;background:#102A43;border-radius:8px}.exercise label{display:block;margin:8px 0}.exercise input{margin:8px}.exercise button{padding:10px}.exercise output{display:block;margin-top:8px}
+    @media(max-width:1000px){.app{grid-template-columns:1fr}.panel{min-height:0}.wall{min-height:0}} @media(max-width:600px){.grid{grid-template-columns:1fr}.cam:not(.selected){display:none}.cam.selected{aspect-ratio:16/10}.ptzGrid{grid-template-columns:1fr;justify-items:center}.btnCol{width:100%;display:flex;flex-wrap:wrap}.btnCol .btn{flex:1;min-width:80px}.stamp{font-size:9px}.panelInner{padding:6px}.hint{overflow-wrap:anywhere}.app{padding:5px}.toolbar{font-size:12px}}
+    </style>
+</head>
+
+<body><p style="padding:12px"><a href="SI_CCTV_Test_Pattern.mp4" download style="color:#f1ce91">Download practice MP4 / نزّل مقطع التدريب</a></p>
+  <div class="app">
+
+    <!-- LEFT -->
+    <section class="wall" id="wall">
+      <header class="sihead"><strong>SI | Security Instructor</strong><small>CCTV Simulator — Training prototype / نسخة تجريبية</small><button id="exitView">Exit expanded view / خروج</button><div class="toolbar"><label> Cameras / الكاميرات <select id="count"><option>4</option><option>9</option><option>16</option></select></label><label>CAM <select id="camera"></select></label><button id="single">Focus / تكبير العرض</button></div></header><div class="grid" id="grid"></div>
+    </section>
+
+    <!-- RIGHT -->
+    <aside class="panel">
+      <button class="fullBtn" id="fullscreenBtn">Expand view / توسيع العرض (F)</button>
+
+      <div class="panelInner">
+
+        <div class="box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <h3 style="margin:0;">Controls</h3>
+            <span class="key">CAM <span id="selCamNum">1</span></span>
+          </div>
+
+          <div class="hint">
+            Select camera: click tile or <span class="key">Alt+Tab (browser permitting)</span><br/>
+            PTZ: arrows, Zoom: <span class="key">Shift</span>+<span class="key">+</span>/<span class="key">-</span> • Reset PTZ: <span class="key">Shift</span>+<span class="key">R</span><br/>
+            Video Speed: <span class="key">Shift</span>+<span class="key">,</span>/<span class="key">.</span> • Reset speed: <span class="key">Shift</span>+<span class="key">/</span><br/>
+            Time jump: <span class="key">J</span> (-10s) / <span class="key">L</span> (+10s) • Freeze: <span class="key">K</span><br/>
+            Screenshot: <span class="key">Shift</span>+<span class="key">S</span>
+          </div>
+        </div>
+
+        <!-- PTZ BOX -->
+        <div class="box">
+          <div class="ptzGrid">
+            <div class="speedWrap">
+              <div class="speedTitle"><span>PTZ Speed</span><span class="key">1–3</span></div>
+              <input id="ptzSpeed" type="range" min="1" max="3" step="1" value="2"/>
+              <div class="speedNum" id="ptzSpeedNum">2</div>
+            </div>
+
+            <div>
+              <div class="ptzPad">
+                <div class="arrowBtn up" data-move="up">▲</div>
+                <div class="arrowBtn down" data-move="down">▼</div>
+                <div class="arrowBtn left" data-move="left">◀</div>
+                <div class="arrowBtn right" data-move="right">▶</div>
+
+                <div class="ptzRing">
+                  <div class="ptzCenter">
+                    <div class="zbtn" id="zoomIn">+</div>
+                    <div class="zbtn" id="zoomOut">-</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="btnCol">
+              <div class="btn" id="takeShot"><div class="ico">📷</div><div>Take Screenshot</div></div>
+              <div class="btn" id="resetCam"><div class="ico">⟲</div><div>Reset PTZ</div></div>
+              <div class="btn" id="injectBtn"><div class="ico">⤒</div><div>Inject Media</div></div>
+            </div>
+          </div>
+          <input class="hidden" id="fileInput" type="file" accept="image/*,video/*"/>
+        </div>
+
+        <!-- VIDEO BOX -->
+        <div class="box">
+          <div class="vHeader">
+            <div>Video Playback</div>
+            <div class="badge" id="vSpeedBadge">1.00×</div>
+          </div>
+
+          <input id="vSpeed" type="range" min="0.25" max="5" step="0.25" value="1"/>
+
+          <div class="vBtnRow">
+            <button class="vBtn" id="btnSlow" type="button">◀ Slow <small>(-0.25)</small></button>
+            <button class="vBtn" id="btnNormal" type="button">1.00× <small>(Reset)</small></button>
+            <button class="vBtn" id="btnFast" type="button">Fast ▶ <small>(+0.25)</small></button>
+          </div>
+
+          <div class="twoRow">
+            <button class="toggleBtn" id="jumpBack" type="button">⏱️ Jump -10s <span class="pill">J</span></button>
+            <button class="toggleBtn" id="jumpFwd" type="button">⏱️ Jump +10s <span class="pill">L</span></button>
+          </div>
+
+          <div class="twoRow">
+            <button class="toggleBtn" id="freezeBtn" type="button">⏸️ Freeze Frame <span class="pill">K</span></button>
+            <button class="toggleBtn" id="playBtn" type="button">▶️ Play/Resume <span class="pill">Space</span></button>
+          </div>
+
+          <div class="hint">
+            Works only for injected <b>video</b>. Images are unaffected.<br/>
+            Freeze mode pauses the video but keeps PTZ & zoom available.
+          </div>
+        </div>
+
+        <div class="exercise"><h3>Exercise 01 | Daily checks / الفحص اليومي</h3><p>Practice checklist — self-reported, not a scored assessment. / قائمة تدريب ذاتية وليست اختبارًا معتمدًا.</p><div id="checks"></div><button id="saveLog">Export session log / حفظ سجل الجلسة</button><output id="progress"></output></div><!-- SHOTS -->
+        <div class="box shots">
+          <h3 style="margin:0 0 8px 0;">Screenshots</h3>
+          <div id="shotsArea">
+            <div class="emptyShots" id="shotsEmpty">No screenshot</div>
+            <div class="shotGrid hidden" id="shotGrid"></div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+  </div>
+
+  <canvas id="capCanvas" class="hidden"></canvas>
+
+<script>
+(() => {
+  // ---------- CONFIG ----------
+  const CAMS = Array.from({length:16},(_,idx)=>({idx,label:`CAM ${String(idx+1).padStart(2,'0')}`}));
+  let count=4, single=false, expanded=false;
+  // ---------- STATE ----------
+  const state = {
+    selected: 0,
+    ptzSpeed: 2,
+    ptz: CAMS.map(() => ({ x:0, y:0, z:1 })),
+    media: CAMS.map(() => ({ type:"none", el:null, url:null })),
+    videoRate: CAMS.map(() => 1),     // 0.25..5
+    frozen: CAMS.map(() => false),    // freeze-frame per cam
+    elapsed: CAMS.map(() => 0),       // elapsed seconds per cam (video.currentTime)
+    screenshots: [],
+    viewIndex: -1
+  };
+
+  // ---------- DOM ----------
+  const grid = document.getElementById("grid");
+  const selCamNum = document.getElementById("selCamNum");
+
+  const fullscreenBtn = document.getElementById("fullscreenBtn");
+
+  const ptzSpeed = document.getElementById("ptzSpeed");
+  const ptzSpeedNum = document.getElementById("ptzSpeedNum");
+
+  const zoomIn = document.getElementById("zoomIn");
+  const zoomOut = document.getElementById("zoomOut");
+
+  const takeShot = document.getElementById("takeShot");
+  const resetCam = document.getElementById("resetCam");
+  const injectBtn = document.getElementById("injectBtn");
+  const fileInput = document.getElementById("fileInput");
+
+  const vSpeed = document.getElementById("vSpeed");
+  const vSpeedBadge = document.getElementById("vSpeedBadge");
+  const btnSlow = document.getElementById("btnSlow");
+  const btnNormal = document.getElementById("btnNormal");
+  const btnFast = document.getElementById("btnFast");
+
+  const jumpBack = document.getElementById("jumpBack");
+  const jumpFwd = document.getElementById("jumpFwd");
+  const freezeBtn = document.getElementById("freezeBtn");
+  const playBtn = document.getElementById("playBtn");
+
+  const shotGrid = document.getElementById("shotGrid");
+  const shotsEmpty = document.getElementById("shotsEmpty");
+
+  const capCanvas = document.getElementById("capCanvas");
+  const capCtx = capCanvas.getContext("2d", { willReadFrequently: true });
+
+  // ---------- HELPERS ----------
+  const pad2 = (n) => String(n).padStart(2,"0");
+  const clamp = (n,min,max) => Math.max(min, Math.min(max, n));
+  const snap025 = (n) => Math.round(n / 0.25) * 0.25;
+
+  const nowStamp = () => {
+    const d = new Date();
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())} | ${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()}`;
+  };
+
+  function formatElapsed(sec){
+    sec = Math.max(0, Math.floor(sec));
+    const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+    const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${h}:${m}:${s}`;
+  }
+
+  function getSelectedVideo(){
+    const m = state.media[state.selected];
+    if(!m || !m.el) return null;
+    if(m.el.tagName === "VIDEO") return m.el;
+    return null;
+  }
+
+  // ---------- PTZ ----------
+  function applyPTZ(camIdx){
+    const m = state.media[camIdx];
+    if(!m || !m.el) return;
+
+    const { x, y, z } = state.ptz[camIdx];
+    const tx = x / z;
+    const ty = y / z;
+
+    m.el.style.transformOrigin = "center center";
+    m.el.style.transform = `scale(${z}) translate(${tx}px, ${ty}px)`;
+  }
+
+  function resetPTZ(camIdx){
+    state.ptz[camIdx] = { x:0, y:0, z:1 };
+    applyPTZ(camIdx);
+  }
+
+  function move(dir){
+    const i = state.selected;
+    const p = state.ptz[i];
+    const step = (state.ptzSpeed === 1 ? 10 : state.ptzSpeed === 2 ? 18 : 28);
+
+    if(dir==="up")    p.y -= step;
+    if(dir==="down")  p.y += step;
+    if(dir==="left")  p.x -= step;
+    if(dir==="right") p.x += step;
+
+    p.x = clamp(p.x, -420, 420);
+    p.y = clamp(p.y, -280, 280);
+
+    applyPTZ(i); record("pan",{direction:dir});
+  }
+
+  function zoom(delta){
+    const i = state.selected;
+    const p = state.ptz[i];
+    p.z = clamp(+(p.z + delta).toFixed(2), 1, 3);
+    applyPTZ(i); record("zoom",{level:p.z});
+  }
+
+  // ---------- VIDEO CONTROLS ----------
+  function applyVideoRate(camIdx){
+    const m = state.media[camIdx];
+    if(!m || !m.el) return;
+    const rate = state.videoRate[camIdx] || 1;
+    if(m.el.tagName === "VIDEO"){
+      try{ m.el.playbackRate = rate; }catch{}
+    }
+  }
+
+  function syncVideoUI(){
+    const i = state.selected;
+    const rate = state.videoRate[i] || 1;
+    vSpeed.value = String(rate);
+    vSpeedBadge.textContent = rate.toFixed(2) + "×";
+
+    const frozen = !!state.frozen[i];
+    freezeBtn.classList.toggle("active", frozen);
+
+    const v = getSelectedVideo();
+    const playable = !!v;
+    vSpeedBadge.style.opacity = playable ? "1" : ".55";
+  }
+
+  function setVideoRate(camIdx, rate){
+    rate = clamp(snap025(rate), 0.25, 5);
+    state.videoRate[camIdx] = rate;
+    applyVideoRate(camIdx);
+    if(camIdx === state.selected) syncVideoUI();
+  }
+
+  function setFreeze(camIdx, on){
+    state.frozen[camIdx] = !!on;
+    const m = state.media[camIdx];
+    if(m && m.el && m.el.tagName === "VIDEO"){
+      const v = m.el;
+      if(on){
+        try{ v.pause(); }catch{}
+      }else{
+        // do not auto-play if user wants paused; resume button handles it
+      }
+    }
+    if(camIdx === state.selected) syncVideoUI();
+  }
+
+  function toggleFreeze(){
+    const i = state.selected;
+    setFreeze(i, !state.frozen[i]);
+  }
+
+  function playResume(){
+    const i = state.selected;
+    const v = getSelectedVideo();
+    if(!v) return;
+    state.frozen[i] = false;
+    try{ v.play(); }catch{}
+    syncVideoUI();
+  }
+
+  function jumpSeconds(delta){
+    const v = getSelectedVideo();
+    if(!v) return;
+    const target = clamp((v.currentTime || 0) + delta, 0, (isFinite(v.duration) ? v.duration : 1e12));
+    v.currentTime = target;
+    state.elapsed[state.selected] = target;
+    // keep frozen state as-is
+  }
+
+  // ---------- MEDIA INJECTION ----------
+  function revokeMedia(camIdx){
+    const m = state.media[camIdx];
+    if(m.el && m.el.tagName === "VIDEO"){
+      try{ m.el.pause(); }catch{}
+    }
+    if(m.url){
+      try{ URL.revokeObjectURL(m.url); }catch{}
+    }
+    state.media[camIdx] = { type:"none", el:null, url:null };
+  }
+
+  function injectFileToCam(camIdx, file){
+    if(!file) return;
+
+    revokeMedia(camIdx);
+
+    state.elapsed[camIdx] = 0;
+    state.frozen[camIdx] = false;
+
+    const url = URL.createObjectURL(file);
+    const isVideo = file.type.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(file.name);
+    const mediaWrap = grid.querySelector(`.cam[data-idx="${camIdx}"] .media`);
+    mediaWrap.innerHTML = "";
+
+    let el;
+    if(isVideo){
+      el = document.createElement("video");
+      el.src = url;
+      el.autoplay = true;
+      el.loop = true;
+      el.muted = true;
+      el.playsInline = true;
+
+      el.addEventListener("loadedmetadata", () => {
+        applyVideoRate(camIdx);
+        // ensure elapsed updates quickly after load
+        try{ state.elapsed[camIdx] = el.currentTime || 0; }catch{}
+      }, { once:true });
+
+      el.addEventListener("timeupdate", () => {
+        state.elapsed[camIdx] = el.currentTime || 0;
+      });
+    }else{
+      el = document.createElement("img");
+      el.src = url;
+      el.alt = file.name;
+      el.draggable = false;
+    }
+
+    mediaWrap.appendChild(el); mediaWrap.closest(".cam").classList.add("has-media"); record("media_loaded",{target:camIdx+1});
+    state.media[camIdx] = { type: isVideo ? "video" : "image", el, url };
+
+    applyPTZ(camIdx);
+    applyVideoRate(camIdx);
+
+    if(camIdx === state.selected) syncVideoUI();
+  }
+
+  // ---------- SCREENSHOTS ----------
+  function takeScreenshot(){
+    const i = state.selected;
+    const m = state.media[i];
+    const w = 640, h = 360;
+    capCanvas.width = w; capCanvas.height = h;
+
+    if(!m.el){
+      capCtx.fillStyle = "#0a0e12";
+      capCtx.fillRect(0,0,w,h);
+      capCtx.fillStyle = "#a8b3c2";
+      capCtx.font = "16px ui-monospace, Menlo, Consolas, monospace";
+      capCtx.fillText("NO FEED", 20, 40);
+    }else{
+      try{ const vw=m.el.videoWidth||m.el.naturalWidth, vh=m.el.videoHeight||m.el.naturalHeight; if(!vw||!vh)throw Error('Media not ready'); const box=m.el.getBoundingClientRect(), container=m.el.parentElement.getBoundingClientRect(); const p=state.ptz[i]; const scale=Math.max(container.width/vw,container.height/vh)*p.z; const dw=vw*scale*w/container.width,dh=vh*scale*h/container.height; capCtx.drawImage(m.el,(w-dw)/2+p.x*w/container.width,(h-dh)/2+p.y*h/container.height,dw,dh); }
+      catch{
+        capCtx.fillStyle = "#0a0e12";
+        capCtx.fillRect(0,0,w,h);
+      }
+    }
+
+    capCtx.fillStyle = "rgba(0,0,0,.55)";
+    capCtx.fillRect(10, 10, 330, 38);
+    capCtx.fillStyle = "#fff";
+    capCtx.font = "14px ui-monospace, Menlo, Consolas, monospace";
+    capCtx.fillText(`${CAMS[i].label}`, 18, 33);
+
+    const ts = new Date().toISOString();
+    const dataUrl = capCanvas.toDataURL("image/png");
+    record("snapshot"); state.screenshots.push({ cam:i, dataUrl, ts });
+    state.viewIndex = state.screenshots.length - 1;
+    renderShots();
+  }
+
+  function renderShots(){
+    if(state.screenshots.length === 0){
+      shotsEmpty.classList.remove("hidden");
+      shotGrid.classList.add("hidden");
+      shotGrid.innerHTML = "";
+      return;
+    }
+    shotsEmpty.classList.add("hidden");
+    shotGrid.classList.remove("hidden");
+
+    const show = state.screenshots.slice(-9);
+    const base = state.screenshots.length - show.length;
+
+    shotGrid.innerHTML = show.map((s, idx) => {
+      const absoluteIndex = base + idx;
+      return `
+        <div class="shot" data-shot="${absoluteIndex}" title="Click to open">
+          <span class="idx">${absoluteIndex+1}</span>
+          <img src="${s.dataUrl}" alt="shot"/>
+        </div>
+      `;
+    }).join("");
+
+    shotGrid.querySelectorAll(".shot").forEach(el=>{
+      el.addEventListener("click", ()=>{
+        const si = Number(el.getAttribute("data-shot"));
+        openShot(si);
+      });
+    });
+  }
+
+  function openShot(i){
+    if(i < 0 || i >= state.screenshots.length) return;
+    state.viewIndex = i;
+    const s = state.screenshots[i];
+    const win = window.open();
+    if(!win) return;
+    win.document.write(`
+      <title>Screenshot ${i+1}</title>
+      <style>
+        body{margin:0;background:#0b0f12;color:#fff;font-family:system-ui}
+        .bar{padding:10px;background:#12171d;border-bottom:1px solid rgba(255,255,255,.08)}
+        img{width:100%;height:auto;display:block}
+      
+    :root{--bg:#0B1F33;--green:#C8A96B;--green2:#C8A96B} .sihead{padding:12px;background:#102A43;color:#C8A96B;display:grid;gap:8px}.sihead small{color:#fff}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.toolbar button,.toolbar select{background:#081725;color:white;border:1px solid #C8A96B;border-radius:6px;padding:9px;min-height:44px}.grid{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));grid-template-rows:none;align-content:start;gap:3px;flex:none}.cam{aspect-ratio:16/10;min-height:112px}.cam[hidden]{display:none}.camHeader{height:28px;font-size:11px;padding:0 5px}.camBody{inset:28px 0 0}.cam .rec{display:none}.cam.has-media .rec{display:flex}.cam .rec span:last-child{font-size:0}.cam .rec span:last-child:after{content:'SIM';font-size:10px}.cam .placeholder{font-size:10px}.wall{overflow:auto;min-height:0}.app{height:auto;min-height:100%;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}body{overflow:auto}.panel{min-width:0}.arrowBtn,.zbtn{touch-action:none}.expanded .panel{display:none}.expanded .app{grid-template-columns:1fr}.expanded .wall{min-height:90vh}.expanded #exitView{display:block}#exitView{display:none;min-height:44px}.exercise{padding:12px;background:#102A43;border-radius:8px}.exercise label{display:block;margin:8px 0}.exercise input{margin:8px}.exercise button{padding:10px}.exercise output{display:block;margin-top:8px}
+    @media(max-width:1000px){.app{grid-template-columns:1fr}.panel{min-height:0}.wall{min-height:0}} @media(max-width:600px){.grid{grid-template-columns:1fr}.cam:not(.selected){display:none}.cam.selected{aspect-ratio:16/10}.ptzGrid{grid-template-columns:1fr;justify-items:center}.btnCol{width:100%;display:flex;flex-wrap:wrap}.btnCol .btn{flex:1;min-width:80px}.stamp{font-size:9px}.panelInner{padding:6px}.hint{overflow-wrap:anywhere}.app{padding:5px}.toolbar{font-size:12px}}
+    </style>
+      <div class="bar">Screenshot ${i+1} • CAM ${s.cam+1} • ${s.ts}</div>
+      <img src="${s.dataUrl}" />
+    `);
+    win.document.close();
+  }
+
+  // ---------- UI BUILD ----------
+  function makeCamTile(cam){
+    const wrap = document.createElement("div");
+    wrap.className = "cam";
+    wrap.setAttribute("data-idx", cam.idx);
+
+    wrap.innerHTML = `
+      <div class="camHeader">
+        <div class="left">${cam.label}</div>
+        <div class="reset" data-reset="${cam.idx}">Reset</div>
+      </div>
+
+      <div class="camBody">
+        <div class="media">
+          <div class="placeholder">
+            Click to select • Drag & drop an image/video here<br/>
+            Or use <b>Inject Media</b> on the right panel
+          </div>
+        </div>
+
+        <div class="rec"><span class="dot"></span><span>REC</span></div>
+
+        <div class="stamp">
+          <span data-stamp="${cam.idx}">${nowStamp()}</span><br/>
+          <span class="elapsed" data-elapsed="${cam.idx}">ELAPSED 00:00:00</span>
+        </div>
+
+        <div class="miniBtns">
+          <div class="miniBtn" title="Inject media (this cam)" data-inject="${cam.idx}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3v10" stroke="white" stroke-width="2" stroke-linecap="round"/>
+              <path d="M8 9l4 4 4-4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M5 21h14" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="miniBtn" title="Fullscreen tile" data-tilefs="${cam.idx}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M9 4H4v5" stroke="white" stroke-width="2" stroke-linecap="round"/>
+              <path d="M15 4h5v5" stroke="white" stroke-width="2" stroke-linecap="round"/>
+              <path d="M20 15v5h-5" stroke="white" stroke-width="2" stroke-linecap="round"/>
+              <path d="M4 15v5h5" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // select cam
+    wrap.addEventListener("click", (e)=>{
+      if(e.target && e.target.closest("[data-reset]")) return;
+      if(e.target && e.target.closest("[data-inject]")) return;
+      if(e.target && e.target.closest("[data-tilefs]")) return;
+      setSelected(cam.idx);
+    });
+
+    // drag-drop inject
+    wrap.addEventListener("dragover", (e)=> e.preventDefault());
+    wrap.addEventListener("drop", (e)=>{
+      e.preventDefault();
+      setSelected(cam.idx);
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if(file) injectFileToCam(cam.idx, file);
+    });
+
+    return wrap;
+  }
+
+  const logs=[];
+  function record(action,detail={}){logs.push({time:new Date().toISOString(),action,camera:state.selected+1,...detail});}
+  function refreshView(){
+    grid.style.setProperty('--cols',single?1:Math.sqrt(count));
+    grid.querySelectorAll('.cam').forEach((tile,i)=>{const visible=i<count&&(!single||i===state.selected);tile.hidden=!visible;const m=state.media[i];if(m.el?.tagName==='VIDEO'&&(!visible||(matchMedia('(max-width:600px)').matches&&i!==state.selected)))m.el.pause();});
+  }
+  function setSelected(i){
+    state.selected = i;
+    selCamNum.textContent = String(i+1);
+    [...grid.querySelectorAll(".cam")].forEach((c,idx)=>c.classList.toggle("selected", idx===i));
+    document.getElementById("camera").value=String(i); refreshView(); record("select"); syncVideoUI();
+  }
+
+  function toggleFullscreen(){
+    expanded=!expanded;document.body.classList.toggle('expanded',expanded);
+
+  }
+
+  // ---------- PTZ HOLD ----------
+  let holdTimer = null;
+  function startHold(fn){
+    stopHold();
+    fn();
+    holdTimer = setInterval(fn, 40);
+  }
+  function stopHold(){
+    if(holdTimer){
+      clearInterval(holdTimer);
+      holdTimer = null;
+    }
+  }
+  window.addEventListener("mouseup", stopHold);
+  window.addEventListener("blur", stopHold);
+  window.addEventListener("touchend", stopHold, { passive:true });
+  window.addEventListener("touchcancel", stopHold, { passive:true });
+
+  function wirePTZ(){
+    document.querySelectorAll(".arrowBtn[data-move]").forEach(btn=>{
+      const dir = btn.getAttribute("data-move");
+      btn.addEventListener("mousedown", (e)=>{ e.preventDefault(); startHold(()=>move(dir)); });
+      btn.addEventListener("touchstart", (e)=>{ e.preventDefault(); startHold(()=>move(dir)); }, { passive:false });
+    });
+
+    zoomIn.addEventListener("mousedown", (e)=>{ e.preventDefault(); startHold(()=>zoom(+0.08)); });
+    zoomIn.addEventListener("touchstart", (e)=>{ e.preventDefault(); startHold(()=>zoom(+0.08)); }, { passive:false });
+
+    zoomOut.addEventListener("mousedown", (e)=>{ e.preventDefault(); startHold(()=>zoom(-0.08)); });
+    zoomOut.addEventListener("touchstart", (e)=>{ e.preventDefault(); startHold(()=>zoom(-0.08)); }, { passive:false });
+  }
+
+  // ---------- ELAPSED RENDER LOOP ----------
+  function startElapsedLoop(){
+    // clock + elapsed per cam
+    setInterval(() => {
+      // wall clock
+      document.querySelectorAll("[data-stamp]").forEach(el => el.textContent = nowStamp());
+
+      // elapsed
+      for(let i=0;i<CAMS.length;i++){
+        const m = state.media[i];
+        if(m.el && m.el.tagName === "VIDEO"){
+          // if playing: keep in sync
+          if(!m.el.paused){
+            state.elapsed[i] = m.el.currentTime || 0;
+          }
+        }
+        const out = document.querySelector(`[data-elapsed="${i}"]`);
+        if(out) out.textContent = "ELAPSED " + formatElapsed(state.elapsed[i]);
+      }
+    }, 250);
+  }
+
+  // ---------- INIT ----------
+  function init(){
+    // build tiles
+    grid.innerHTML = "";
+    CAMS.forEach(c => grid.appendChild(makeCamTile(c)));
+    const camera=document.getElementById('camera');
+    function options(){camera.replaceChildren(...CAMS.slice(0,count).map(c=>new Option(c.label,c.idx)));}
+    options();setSelected(0);renderShots();
+    document.getElementById('count').onchange=e=>{count=Number(e.target.value); options();setSelected(Math.min(state.selected,count-1));record('layout',{count});};
+    camera.onchange=e=>setSelected(Number(e.target.value));
+    document.getElementById('single').onclick=()=>{single=!single;refreshView();};
+    document.getElementById('exitView').onclick=toggleFullscreen;
+    addEventListener('resize',refreshView);
+    const tasks=['Camera availability / توفر الكاميرات','Image clarity / وضوح الصورة','PTZ controls / أدوات التحكم','Date and time / التاريخ والوقت','Playback / استرجاع التسجيل','Report faults / الإبلاغ عن الأعطال','Shift handover / تسليم الوردية'];
+    tasks.forEach((t,i)=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.onchange=()=>{record('check',{task:i,checked:c.checked});document.getElementById('progress').textContent=document.querySelectorAll('#checks input:checked').length+' / '+tasks.length;};l.append(c,t);document.getElementById('checks').append(l);});
+    document.getElementById('saveLog').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({prototype:true,logs},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='SI-CCTV-session.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+
+    // PTZ speed
+    ptzSpeed.addEventListener("input", ()=>{
+      state.ptzSpeed = Number(ptzSpeed.value);
+      ptzSpeedNum.textContent = String(state.ptzSpeed);
+    });
+
+    // fullscreen
+    fullscreenBtn.addEventListener("click", toggleFullscreen);
+
+    // tile header reset/inject/fullscreen
+    grid.addEventListener("click", (e)=>{
+      const r = e.target.closest("[data-reset]");
+      if(r){
+        const i = Number(r.getAttribute("data-reset"));
+        resetPTZ(i);
+        return;
+      }
+      const inj = e.target.closest("[data-inject]");
+      if(inj){
+        const i = Number(inj.getAttribute("data-inject"));
+        setSelected(i);
+        fileInput.click();
+        return;
+      }
+      const tfs = e.target.closest("[data-tilefs]");
+      if(tfs){
+        const i = Number(tfs.getAttribute("data-tilefs"));
+        const tile = grid.querySelector(`.cam[data-idx="${i}"]`);
+        setSelected(i); single=!single; refreshView();
+        return;
+      }
+    });
+
+    // inject right button
+    injectBtn.addEventListener("click", ()=> fileInput.click());
+    fileInput.addEventListener("change", ()=>{
+      const f = fileInput.files && fileInput.files[0];
+      if(f) injectFileToCam(state.selected, f);
+      fileInput.value = "";
+    });
+
+    // PTZ actions
+    resetCam.addEventListener("click", ()=> resetPTZ(state.selected));
+    takeShot.addEventListener("click", takeScreenshot);
+
+    // Video speed
+    vSpeed.addEventListener("input", ()=> setVideoRate(state.selected, Number(vSpeed.value)));
+    btnSlow.addEventListener("click", ()=> setVideoRate(state.selected, (state.videoRate[state.selected] || 1) - 0.25));
+    btnFast.addEventListener("click", ()=> setVideoRate(state.selected, (state.videoRate[state.selected] || 1) + 0.25));
+    btnNormal.addEventListener("click", ()=> setVideoRate(state.selected, 1));
+
+    // Time jump
+    jumpBack.addEventListener("click", ()=> jumpSeconds(-10));
+    jumpFwd.addEventListener("click", ()=> jumpSeconds(+10));
+
+    // Freeze / resume
+    freezeBtn.addEventListener("click", ()=> toggleFreeze());
+    playBtn.addEventListener("click", ()=> playResume());
+
+    // PTZ pad wiring
+    wirePTZ();
+
+    // elapsed loop
+    startElapsedLoop();
+
+    // Keyboard shortcuts
+    window.addEventListener("keydown", (e)=>{
+      // Avoid interfering with file dialogs etc
+      if(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT" || e.target.tagName === "BUTTON")) return;
+
+      if(e.key === "Tab" && e.altKey){
+        e.preventDefault();
+        setSelected((state.selected + 1) % count);
+        return;
+      }
+      if(e.key === "F" || e.key === "f"){ toggleFullscreen(); return; }
+
+      // PTZ speed 1..3
+      if(e.key === "1" || e.key === "2" || e.key === "3"){
+        state.ptzSpeed = Number(e.key);
+        ptzSpeed.value = e.key;
+        ptzSpeedNum.textContent = e.key;
+        return;
+      }
+
+      // PTZ arrows
+      if(e.key === "ArrowUp"){ move("up"); return; }
+      if(e.key === "ArrowDown"){ move("down"); return; }
+      if(e.key === "ArrowLeft"){ move("left"); return; }
+      if(e.key === "ArrowRight"){ move("right"); return; }
+
+      // Zoom
+      if(e.shiftKey && (e.key === "+" || e.key === "=")){ zoom(+0.15); return; }
+      if(e.shiftKey && (e.key === "-" || e.key === "_")){ zoom(-0.15); return; }
+
+      // Reset PTZ
+      if(e.shiftKey && (e.key === "R" || e.key === "r")){ resetPTZ(state.selected); return; }
+
+      // Screenshot
+      if(e.shiftKey && (e.key === "S" || e.key === "s")){ takeScreenshot(); return; }
+
+      // Video speed hotkeys
+      if(e.shiftKey && e.key === ","){ setVideoRate(state.selected, (state.videoRate[state.selected] || 1) - 0.25); return; }
+      if(e.shiftKey && e.key === "."){ setVideoRate(state.selected, (state.videoRate[state.selected] || 1) + 0.25); return; }
+      if(e.shiftKey && e.key === "/"){ setVideoRate(state.selected, 1); return; }
+
+      // Time jump: J / L
+      if(e.key === "j" || e.key === "J"){ jumpSeconds(-10); return; }
+      if(e.key === "l" || e.key === "L"){ jumpSeconds(+10); return; }
+
+      // Freeze: K
+      if(e.key === "k" || e.key === "K"){ toggleFreeze(); return; }
+
+      // Space: play/resume (and if playing, pause and mark frozen)
+      if(e.code === "Space"){
+        e.preventDefault();
+        const v = getSelectedVideo();
+        if(!v) return;
+        if(v.paused){
+          playResume();
+        }else{
+          setFreeze(state.selected, true);
+        }
+        return;
+      }
+    });
+
+    // Keep videos from running when tab hidden (optional safety)
+    document.addEventListener("visibilitychange", () => {
+      if(document.hidden){
+        for(let i=0;i<CAMS.length;i++){
+          const m = state.media[i];
+          if(m.el && m.el.tagName === "VIDEO"){
+            try{ m.el.pause(); }catch{}
+          }
+        }
+      }
+    });
+
+    // initial UI sync
+    state.ptzSpeed = Number(ptzSpeed.value);
+    ptzSpeedNum.textContent = String(state.ptzSpeed);
+    syncVideoUI();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
