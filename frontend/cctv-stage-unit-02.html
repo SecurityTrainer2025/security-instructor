@@ -124,12 +124,26 @@ function siExplainQuestion(){
  if(/(?:^| )(?:exam|quiz|assessment answer|الامتحان|الاختبار النهائي|الاجابه الصحيحه|اجابه السؤال)(?: |$)/.test(q)){
   siShowParts(siResponse,['Practice support','مساعدة في الشرح'],['I can explain the lesson, but I do not provide test answers. Ask about a term or a simulator control.','أقدر أشرح لك الدرس، لكن مش هاديك إجابات الاختبار. اسألني عن مصطلح أو زر في المحاكي.'],['Study helper','مساعد الشرح']);return;
  }
- const unit=q.match(/(?:^| )(?:unit|module|الوحده|وحده) +(10|[1-9])(?: |$)/);
+ const siUnitNames=[
+ ['1','اول','الاولي','الاول','اولي','واحد','واحده','first','one','1st'],
+ ['2','الثانيه','الثاني','التانيه','التاني','تانيه','ثانيه','اثنين','اتنين','second','two','2nd'],
+ ['3','الثالثه','الثالث','التهالته','التالته','التالت','تالته','ثالثه','ثلاثه','تلاته','third','three','3rd'],
+ ['4','الرابعه','الرابع','الربعه','الربع','رابعه','ربعه','اربع','اربعه','fourth','four','4th'],
+ ['5','الخامسه','الخامس','الخمسه','خامسه','خمسه','fifth','five','5th'],
+ ['6','السادسه','السادس','السته','سادسه','سته','sixth','six','6th'],
+ ['7','السابعه','السابع','السبعه','سابعه','سبعه','seventh','seven','7th'],
+ ['8','الثامنه','الثامن','التامنه','التامن','التمنه','تامنه','ثمانيه','تمانيه','eighth','eight','8th'],
+ ['9','التاسعه','التاسع','التسعه','تاسعه','تسعه','ninth','nine','9th'],
+ ['10','العاشره','العاشر','العشره','عاشره','عشره','tenth','ten','10th']
+ ];
+ const after=q.match(/(?:^| )(?:unit|module|lesson|الوحده|وحده|الدرس|درس) +(?:(?:number|رقم) +)?([a-z0-9ء-ي]+)(?: |$)/);
+ const before=q.match(/(?:^| )([a-z0-9]+) +(?:unit|module|lesson)(?: |$)/);
+ const unitIndex=[after?.[1],before?.[1]].reduce((found,name)=>found>=0?found:siUnitNames.findIndex(names=>names.includes(name)),-1);
  const scores=siCourseTopics.map((t,index)=>{
    const hits=t.words.map(siNormalize).filter(k=>k&&(/^[a-z0-9 ]+$/.test(k)?(' '+q+' ').includes(' '+k+' '):q.includes(k)));
    return {t,index,score:hits.length?Math.max(...hits.map(k=>k.split(' ').length*8+k.length/10))+Math.min(hits.length,3):0};
  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.index-b.index).map(x=>x.t);
- const ordered=unit?[siWideUnits[Number(unit[1])-1],...scores]:scores;
+ const ordered=unitIndex>=0?[siWideUnits[unitIndex],...scores]:scores;
  const matches=ordered.filter((item,index)=>ordered.findIndex(x=>x.title[0]===item.title[0])===index);
  if(!matches.length){
   siShowParts(siResponse,['Topic not covered yet','السؤال ده مش متغطّي لسه'],['I could not match this to a reviewed explanation. Try the unit number, exact term, or simulator control name. I will not guess a button or workflow.','ما لقيتش شرح مُراجَع يطابق السؤال. جرّب رقم الوحدة أو اسم المصطلح أو الزر بالضبط. مش هخمن زر أو خطوة مش مؤكدة.'],['Pilot supported topics','الموضوعات المدعومة في التجربة']);return;
