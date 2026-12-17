@@ -36,6 +36,7 @@ function fixture(course,{mode='production',selfStudy=false,passes=true,enabled=t
     './traffic-course-curriculum':{meta:{durationHours:24,finalPassScore:70,modules:[{en:'Traffic Safety',ar:'السلامة المرورية'}]}},
     './traffic-deployment':{PRODUCTION_FRONTEND:site.slice(0,-1),trafficDatabaseMode:()=>mode,trafficCertificatesEnabled:()=>enabled},
     './staging-mail.js':{canSendMailTo:to=>to==='test@example.invalid'},
+    './cctv-stage-pilot':require('../backend/cctv-stage-pilot'),
     express:{application:{get(){},post(){},patch(){}}},mongoose,crypto:require('node:crypto'),dotenv:{config(){}},
     qrcode:{toString:async url=>(encodedQR.push(url),'<svg xmlns="http://www.w3.org/2000/svg"></svg>')},
   };
