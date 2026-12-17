@@ -136,7 +136,8 @@ function siExplainQuestion(){
  ['9','التاسعه','التاسع','التسعه','تاسعه','تسعه','ninth','nine','9th'],
  ['10','العاشره','العاشر','العشره','عاشره','عشره','tenth','ten','10th']
  ];
- const after=q.match(/(?:^| )(?:unit|module|lesson|الوحده|وحده|الدرس|درس) +(?:(?:number|رقم) +)?([a-z0-9ء-ي]+)(?: |$)/);
+ const unitText=q.replace(/(^|\s)(?:للوحده|بالوحده|والوحده|فالوحده|كالوحده|وللوحده|وبالوحده|فللوحده|للدرس|بالدرس|والدرس|فالدرس|كالدرس|وللدرس|وبالدرس|فللدرس)(?=\s|[0-9]|$)/g,'$1الوحده').replace(/(^|\s)(الوحده|وحده|الدرس|درس)(?=[0-9])/g,'$1$2 ');
+ const after=unitText.match(/(?:^| )(?:unit|module|lesson|الوحده|وحده|الدرس|درس) +(?:(?:number|رقم) +)?([a-z0-9ء-ي]+)(?: |$)/);
  const before=q.match(/(?:^| )([a-z0-9]+) +(?:unit|module|lesson)(?: |$)/);
  const unitIndex=[after?.[1],before?.[1]].reduce((found,name)=>found>=0?found:siUnitNames.findIndex(names=>names.includes(name)),-1);
  const scores=siCourseTopics.map((t,index)=>{
