@@ -152,8 +152,8 @@ async function issueForEnrollment(enrollmentId){
   if(!t.email)throw new Error('Trainee email is missing');
   const isCctv=cctvPilot.isCctv(e.courseId);
   const cctvCourse=isCctv?await cctvPilot.loadQaCourse(mongoose.connection.db):null;
-  if(isCctv&&!await cctvPilot.hasQaPass(mongoose.connection.db,e,cctvCourse,t.email)){
-    throw new Error('CCTV certificates require a verified staging assessment pass');
+  if(isCctv&&!await cctvPilot.canCompleteQa(mongoose.connection.db,e)){
+    throw new Error('CCTV certificates require the verified lesson, final, practical and feedback gates');
   }
   const existing=await Certificate.findOne({enrollmentId}).lean();
   if(existing)return existing;
