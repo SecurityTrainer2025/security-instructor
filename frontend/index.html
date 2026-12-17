@@ -202,16 +202,17 @@ body #studio{display:none!important}
     <article><span>03</span><h3 data-en="Prepared Professionals Make a Difference" data-ar="المحترفون المستعدون يصنعون الفرق">Prepared Professionals Make a Difference</h3><p data-en="Confidence comes from knowledge, practice and the ability to respond correctly when it matters." data-ar="تأتي الثقة من المعرفة والممارسة والقدرة على الاستجابة الصحيحة عندما يكون الأمر مهمًا.">Confidence comes from knowledge, practice and the ability to respond correctly when it matters.</p></article>
   </div>
 </section>
-<section id="courses" class="section"><div class="section-head"><span>05</span><h2 data-content-key="coursesTitle" data-en="Courses & Training" data-ar="الدورات التدريبية">Courses & Training</h2></div><div class="course-intro"><p data-en="Explore practical training courses designed around real security and safety environments. Available courses provide a public preview, learning objectives, an initial 10-question assessment and registration connected to the training administration system. Courses in development are preview only." data-ar="استعرض دورات تدريبية عملية مصممة حول بيئات الأمن والسلامة الواقعية. توفر الدورات المتاحة معاينة عامة وأهدافًا تعليمية وتقييمًا مبدئيًا من ١٠ أسئلة وتسجيلًا مرتبطًا بنظام إدارة التدريب. الدورات قيد الإعداد متاحة للمعاينة فقط.">Explore practical training courses designed around real security and safety environments. Each course provides a public preview, learning objectives, an initial 10-question assessment and registration connected to the training administration system.</p></div><div class="course-grid" id="courseGrid"><div class="loading">Loading courses…</div></div>
-  <div class="course-grid" aria-label="Course in development / دورة قيد الإعداد">
-    <article class="course-card">
+<section id="courses" class="section"><div class="section-head"><span>05</span><h2 data-content-key="coursesTitle" data-en="Courses & Training" data-ar="الدورات التدريبية">Courses & Training</h2></div><div class="course-intro"><p data-en="Explore practical training courses designed around real security and safety environments. Available courses provide a public preview, learning objectives, an initial 10-question assessment and registration connected to the training administration system. Courses in development are preview only." data-ar="استعرض دورات تدريبية عملية مصممة حول بيئات الأمن والسلامة الواقعية. توفر الدورات المتاحة معاينة عامة وأهدافًا تعليمية وتقييمًا مبدئيًا من ١٠ أسئلة وتسجيلًا مرتبطًا بنظام إدارة التدريب. الدورات قيد الإعداد متاحة للمعاينة فقط.">Explore practical training courses designed around real security and safety environments. Available courses provide a public preview, learning objectives, an initial 10-question assessment and registration connected to the training administration system. Courses in development are preview only.</p></div><div class="course-grid" id="courseGrid"><div class="loading">Loading courses…</div></div>
+  <template id="cctvCourseCard">
+    <article class="course-card" data-cctv-preview-card>
+      <div class="course-card-media"><img src="assets/course-previews/cctv-control-room.svg" alt=""><span>Preview Only / للمعاينة فقط</span></div>
       <div class="course-card-body">
         <div class="course-title-bi"><span lang="en">CCTV &amp; Security Control Room Operations</span><br><span lang="ar" dir="rtl">مشغّلو الكاميرات وغرف التحكم الأمنية</span></div>
         <p class="course-summary">10 units · 40 planned hours · Registration closed<br><span lang="ar" dir="rtl">١٠ وحدات · ٤٠ ساعة مخططة · التسجيل غير متاح</span></p>
-        <div class="course-flow-actions"><a class="btn outline" href="cctv-control-room-preview.html">Preview Course / معاينة الدورة</a></div>
+        <div class="course-flow-actions"><a class="btn gold" href="cctv-control-room-preview.html"><span lang="en">Preview Course</span><br><span lang="ar">معاينة الدورة</span></a></div>
       </div>
     </article>
-  </div>
+  </template>
 </section>
 <section id="readiness" class="section launch-section">
 <div class="section-head"><span>06</span><h2 data-en="Security Readiness" data-ar="الجاهزية الأمنية">Security Readiness</h2></div>
@@ -361,4 +362,4 @@ body #studio{display:none!important}
   }
   document.addEventListener('DOMContentLoaded',loadManagedMedia);
 })();
-</script><script src="script.js" defer></script><script src="contact-handler.js"></script><script src="courses-experience.js?v=traffic-self-study"></script></body></html>
+</script><script src="script.js" defer></script><script src="contact-handler.js"></script><script src="courses-experience.js?v=20261217-cctv-preview"></script></body></html>
