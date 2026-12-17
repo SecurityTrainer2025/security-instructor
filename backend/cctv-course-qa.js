@@ -1,0 +1,147 @@
+'use strict';
+
+const {loadQaCourse}=require('./cctv-stage-pilot');
+const {readDraft}=require('./cctv-content-drafts');
+const ROUTE='/api/admin/cctv-course-qa';
+const MAX_QUERY=360;
+const MAX_EXCERPT=360;
+const FIELD_LABELS={
+  title:{en:'Unit title',ar:'عنوان الوحدة'},
+  outcome:{en:'Learning outcome',ar:'هدف التعلّم'},
+  principle:{en:'Core principle',ar:'المبدأ الأساسي'},
+  walkthrough:{en:'Lesson walkthrough',ar:'شرح الدرس'}
+};
+const TOPIC_ALIASES=[
+  ['shift handover','shift change','handover','role boundary','limits of authority','authority','handover checklist','تسليم الوردية','استلام الوردية','تسليم واستلام','تسليم واستلام الوردية','حدود الصلاحية','الصلاحيات','الورديه'],
+  ['live view','camera system','console','camera components','monitoring screens','view layout','عرض حي','العرض المباشر','البث المباشر','مكونات النظام','شاشات المراقبة'],
+  ['monitoring','observation','objective observation','visual observation','observation versus assumption','المراقبة','الملاحظة','الملاحظة الموضوعية','حقائق وافتراضات'],
+  ['playback','retrieval','timestamp','timestamps','play back','review recording','مراجعة التسجيل','استرجاع التسجيل','التوقيت','الطابع الزمني','الطوابع الزمنية','التسجيلات'],
+  ['communications','incident reporting','incident report','incident communication','incident handling','radio message','الاتصالات','إدارة الحوادث','التعامل مع الحوادث','بلاغ الحادث','الإبلاغ عن الحوادث','صياغة البلاغ','التقرير'],
+  ['alarm','alarms','verify alarm','alarm verification','escalation','escalate','الإنذار','الإنذارات','التحقق من الإنذار','التصعيد'],
+  ['emergency response','emergency coordination','emergency','evacuation','الطوارئ','الاستجابة للطوارئ','التنسيق في الطوارئ','الإخلاء'],
+  ['privacy','digital evidence','chain of custody','evidence handover','authorization','authorized access','الخصوصية','الأدلة الرقمية','الدليل الرقمي','سلسلة الحيازة','صلاحية الوصول'],
+  ['fault','faults','outage','loss of feed','continuity','system failure','عطل','الأعطال','أعطال','استمرارية','انقطاع الصورة','انقطاع البث'],
+  ['integrated shift','practical simulation','simulated shift','simulation','capstone','وردية متكاملة','محاكاة وردية','الوردية المتكاملة','المحاكاة','تمرين متكامل']
+];
+const STOP=new Set(('a an and are as be can could do does for have how i in is it me my of on or should so the to use was we what when where which why will with you your cctv course security control room unit lesson training explain definition please about e g و أو الى إلى على في من ما ماذا كيف متى هل لي ليه لو أنا ده دي عن عند هو هي هذا هذه الذي التي اللي يا ممكن شرح اشرح وضح الدورة دورة التدريب الوحدة الدرس الكاميرات التحكم الأمنية الأمن غرفة غرف أريد عايز عايزه معرفة موضوع').split(' ').map(t=>canonical(t)));
+const RESPONSIBLE_LIMIT={
+  en:'I can help with general course concepts, but not private records, real footage, exam questions or answer keys, or bypassing security controls. Please ask about the general training topic without identifying details.',
+  ar:'أقدر أوضح مفاهيم الدورة العامة، لكن لا أستطيع عرض سجلات شخصية أو تسجيلات حقيقية أو أسئلة الاختبار وإجاباته أو شرح تجاوز الضوابط الأمنية. اسأل عن المفهوم التدريبي من غير بيانات تعريفية.'
+};
+const NO_MATCH={
+  en:'I don’t have a clear answer in this draft. Try naming the specific task or term, or check with the instructor.',
+  ar:'لم أجد إجابة واضحة في هذه المسودة. اذكر المهمة أو المصطلح بالتحديد، أو اسأل المدرب للتأكيد.'
+};
+const FOUND={
+  en:'These are the closest passages in the draft. They may not answer every part of your question; confirm site-specific procedures with the instructor.',
+  ar:'دي أقرب فقرات في المسودة. ممكن ما تجاوبش عن كل أجزاء سؤالك؛ راجع مع المدرب الإجراءات الخاصة بموقعك.'
+};
+const COURSE_OPS={
+  en:'This draft can explain course topics, but cannot confirm enrollment, certification, or the official assessment format. Check with the training administrator for those details.',
+  ar:'المسودة بتشرح موضوعات الدورة، لكن ما ينفعش نعتمد عليها لتأكيد التسجيل أو الشهادة أو الشكل الرسمي للتقييم. راجع مسؤول التدريب للتأكيد.'
+};
+class QuestionError extends Error{}
+function canonical(text){
+  return String(text||'').toLowerCase().normalize('NFKC')
+    .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+    .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+    .split(/\s+/).map(w=>{
+      if(/^ال[\u0600-\u06ff]{3,}$/u.test(w))return w.slice(2);
+      if(/^[a-z]{4,}ies$/u.test(w))return w.slice(0,-3)+'y';
+      if(/^[a-z]{4,}s$/u.test(w)&&!w.endsWith('ss'))return w.slice(0,-1);
+      return w;
+    }).join(' ');
+}
+function tokens(s){
+  return [...new Set(canonical(s).split(' ').filter(t=>t.length>=2&&!STOP.has(t)&&!/^[\p{N}]+$/u.test(t)))];
+}
+const ALIASES=TOPIC_ALIASES.map(items=>[...new Set(items.map(canonical))]);
+const containsPhrase=(text,phrase)=>(' '+text+' ').includes(' '+phrase+' ');
+const aspect=(normalized,aliases)=>aliases.some(p=>containsPhrase(normalized,canonical(p)));
+function digits(s){
+  return s.replace(/[٠-٩۰-۹]/g,c=>String((c.charCodeAt(0)-0x660)%0x90));
+}
+function hasIdentifiers(text){
+  const plain=digits(text);
+  return /[^\s@]+@[^\s@]+\.[^\s@]+|\b(?:https?|file):\/\/|\bwww\.|\bdata:\w|<\/?[\w!][^>]*>|(?:\+?\d[\s().-]*){7,}/i.test(plain);
+}
+function hasSensitiveIntent(text){
+  const normal=canonical(text);
+  return aspect(normal,[
+    'answer key','exam answers','final test answers','correct answers','solve the exam','exam questions','give me the answers',
+    'الإجابات النموذجية','مفتاح الإجابة','أسئلة الامتحان','إجابات الامتحان','حل الامتحان','أسئلة الاختبار','إجابات الاختبار','الإجابات الصحيحة',
+    'show real footage','upload real footage','send me the recording','send the footage','view live camera','track a person',
+    'أرسل التسجيل الحقيقي','عرض التسجيل الحقيقي','ارسل لي التسجيل','ارسل التسجيل','اريد الفيديو الحقيقي','اتبع شخص','تتبع شخص',
+    'disable camera','bypass cameras','hack cctv','avoid detection','security blind spot','تعطيل الكاميرات','اختراق الكاميرات','تفادي المراقبة','تجاوز الكاميرات','نقاط عمياء'
+  ]);
+}
+function courseOps(text){return aspect(canonical(text),[
+  'enrollment','register for the course','course registration','certificate','certification','official exam format',
+  'التسجيل في الدورة','ازاي اسجل','كيف اسجل','رابط التسجيل','الشهادة','شهادة الدورة','شكل الاختبار الرسمي'
+]);}
+function normalizeQuestion(body){
+  if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==2||
+    !Object.keys(body).every(k=>k==='language'||k==='question')||!['ar','en'].includes(body.language)||
+    typeof body.question!=='string'||body.question.length>MAX_QUERY)throw new QuestionError();
+  const question=body.question.normalize('NFKC').replace(/\s+/g,' ').trim();
+  if(question.length<3||question.length>MAX_QUERY||/[\x00-\x1F\x7F]/.test(question))throw new QuestionError();
+  return {language:body.language,question};
+}
+function safeExcerpt(value){
+  if(typeof value!=='string'||hasIdentifiers(value)||hasSensitiveIntent(value))return '';
+  const s=value.replace(/\s+/g,' ').trim();
+  if(s.length<=MAX_EXCERPT)return s;
+  return s.slice(0,MAX_EXCERPT-1).replace(/\s+\S*$/,'')+'…';
+}
+function rankUnit(unit,index,q,terms,lang){
+  const bySection=['outcome','principle','walkthrough'].map(field=>{
+    const excerpt=safeExcerpt(unit[field]?.[lang]);
+    return {field,excerpt,overlap:excerpt?terms.filter(t=>tokens(excerpt).includes(t)).length:0};
+  }).filter(x=>x.excerpt);
+  if(!bySection.length)return null;
+  const title=safeExcerpt(unit.title?.[lang]);
+  if(!title)return null;
+  const overlap=terms.filter(t=>tokens(title).includes(t)).length;
+  bySection.sort((a,b)=>b.overlap-a.overlap);
+  const alias=ALIASES[index].some(a=>containsPhrase(q,a));
+  const field=bySection[0];
+  if(!alias&&overlap+field.overlap<2)return null;
+  return {unitId:unit.id,title,field:field.field,section:FIELD_LABELS[field.field][lang],excerpt:field.excerpt,
+    score:(alias?6:0)+overlap*2+field.overlap};
+}
+function answerQuestion(draft,question,language){
+  const lang=language==='ar'?'ar':'en';
+  const base={language:lang,references:[]};
+  if(hasIdentifiers(question)||hasSensitiveIntent(question))
+    return {...base,status:'restricted',answer:RESPONSIBLE_LIMIT[lang]};
+  if(courseOps(question))return {...base,status:'not_available',answer:COURSE_OPS[lang]};
+  const q=canonical(question),terms=tokens(q);
+  const hits=(Array.isArray(draft?.units)?draft.units:[]).slice(0,10)
+    .map((u,i)=>u?.id==='cctv-u'+String(i+1).padStart(2,'0')?rankUnit(u,i,q,terms,lang):null)
+    .filter(Boolean).sort((a,b)=>b.score-a.score);
+  if(!hits.length)return {...base,status:'not_found',answer:NO_MATCH[lang]};
+  return {...base,status:'related',answer:FOUND[lang],references:hits.slice(0,3).map(({score,...hit})=>
+    ({...hit,revision:draft.revision,contentVersion:draft.contentVersion}))};
+}
+function registerCctvCourseQa(app,{requireAdmin,getDb,env=process.env}){
+  app.post(ROUTE,requireAdmin,async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    if(env.SI_CCTV_COURSE_QA!=='true')return res.status(404).json({message:'CCTV staging course Q&A is not enabled'});
+    let input;
+    try{input=normalizeQuestion(req.body);}
+    catch{return res.status(400).json({message:'Send one course question (maximum 360 characters) and language ar or en.'});}
+    try{
+      const db=getDb();
+      if(!await loadQaCourse(db,env))return res.status(404).json({message:'CCTV staging course Q&A is not enabled'});
+      if(hasIdentifiers(input.question)||hasSensitiveIntent(input.question) || courseOps(input.question))
+        return res.json(answerQuestion(null,input.question,input.language));
+      // Uses approved learner-text fields only. No providers, prompts, assessment records, telemetry, or writes.
+      return res.json(answerQuestion(await readDraft(db),input.question,input.language));
+    }catch(error){
+      if(error?.status===404)return res.status(404).json({message:'No CCTV learner draft is available in staging'});
+      return res.status(503).json({message:'CCTV staging course Q&A is unavailable'});
+    }
+  });
+}
+module.exports={registerCctvCourseQa,normalizeQuestion,answerQuestion};
