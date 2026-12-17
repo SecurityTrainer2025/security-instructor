@@ -11,16 +11,16 @@ const MAX_OUTPUT_TOKENS=420;
 
 const LANGUAGES=Object.freeze({en:'plain English',ar:'clear Modern Standard Arabic'});
 const MODES=Object.freeze({
-  explain:'Explain the approved principle in simple words.',
+  simplify:'Explain the approved principle in simple words.',
   example:'Illustrate the approved principle with one ordinary fictional workplace example. No site names, sensitive details or practical test questions.',
-  recap:'Summarize the approved principle in two or three short plain sentences.'
+  term:'Define the main training term from this approved principle in a short line without adding instructions.'
 });
 // Deliberately generic policy summaries. Never use the private imported draft, participant details,
 // client text, course assessment material, performance history or conversation history as context.
 const TOPICS=Object.freeze({
-  'shift-handover':'At shift change, review agreed handover items with the incoming or outgoing operator. Confirm open items, timing and the person responsible for follow-up. If information is missing, clarify it with the designated supervisor.',
-  'authority-limits':'Follow the role and procedures approved by the site. When a decision is outside the operator’s authority, contact the designated supervisor rather than making an unsupported decision.',
-  'logging-and-escalation':'Distinguish what you directly observed from what was reported or inferred. Record the time and objective facts, and pass unresolved matters to the designated supervisor through approved channels.'
+  check:'Before accepting a shift handover, review the agreed items with the outgoing operator. Clarify any missing information with the designated supervisor.',
+  confirm:'Confirm who will follow up each unfinished item and any agreed timing. Follow the role and procedures approved by the site; refer decisions outside the operator’s authority to the designated supervisor.',
+  record:'Distinguish what you directly observed from what was reported or inferred. Record the time and objective facts, and pass unresolved matters to the designated supervisor through approved channels.'
 });
 const INSTRUCTIONS=[
   'You are a narrow lesson helper for Unit 1: shift handover and role boundaries.',
