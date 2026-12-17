@@ -1,6 +1,7 @@
 const {meta:trafficCourse}=require('./traffic-course-curriculum');
 const {PRODUCTION_FRONTEND,trafficDatabaseMode,trafficCertificatesEnabled}=require('./traffic-deployment');
 const {canSendMailTo}=require('./staging-mail.js');
+const cctvPilot=require('./cctv-stage-pilot');
 const express=require('express');
 const mongoose=require('mongoose');
 const crypto=require('crypto');
@@ -119,10 +120,16 @@ const STAGING_TRAFFIC_FRONTEND='https://si-staging-ui.onrender.com';
 const isDedicatedTrafficCertificate=cert=>cert.courseId===TRAFFIC_CERT_CODE&&
   (cert.trafficSelfStudy===true||process.env.SI_DEPLOYMENT_ENV==='staging');
 const trafficCertificateBase=()=>trafficDatabaseMode()==='staging'?STAGING_TRAFFIC_FRONTEND:PRODUCTION_FRONTEND;
-const verifyLink=(id,dedicated)=>dedicated
+const privateCctv=(certificate)=>cctvPilot.isCctv(certificate?.courseId)&&!cctvPilot.stagingReady(mongoose.connection.db);
+const cctvLink=(file,id)=>cctvPilot.STAGING_FRONTEND+'/'+file+'?stagingCctv=1&id='+encodeURIComponent(id);
+const verifyLink=(id,dedicated,courseId)=>cctvPilot.isCctv(courseId)
+ ? cctvLink('verify.html',id)
+ : dedicated
  ? trafficCertificateBase()+'/traffic-verify.html?id='+encodeURIComponent(id)
  : `${PUBLIC_VERIFY}?type=certificate&id=${encodeURIComponent(id)}`;
-const certificateLink=(id,dedicated)=>dedicated
+const certificateLink=(id,dedicated,courseId)=>cctvPilot.isCctv(courseId)
+ ? cctvLink('certificate.html',id)
+ : dedicated
  ? trafficCertificateBase()+'/traffic-certificate.html?id='+encodeURIComponent(id)
  : `${FRONTEND}/certificate.html?id=${encodeURIComponent(id)}`;
 const nextId=()=>`SI-CERT-${new Date().getFullYear()}-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
@@ -143,23 +150,29 @@ async function issueForEnrollment(enrollmentId){
   const t=await Trainee.findOne({traineeId:e.traineeId}).lean();
   if(!t)throw new Error('Trainee not found for this enrollment');
   if(!t.email)throw new Error('Trainee email is missing');
+  const isCctv=cctvPilot.isCctv(e.courseId);
+  const cctvCourse=isCctv?await cctvPilot.loadQaCourse(mongoose.connection.db):null;
+  if(isCctv&&!await cctvPilot.hasQaPass(mongoose.connection.db,e,cctvCourse,t.email)){
+    throw new Error('CCTV certificates require a verified staging assessment pass');
+  }
   const existing=await Certificate.findOne({enrollmentId}).lean();
   if(existing)return existing;
   const nameEn=[t.englishFirstName,t.englishMiddleName,t.englishLastName].filter(Boolean).join(' ');
   const nameAr=[t.arabicFirstName,t.arabicMiddleName,t.arabicLastName].filter(Boolean).join(' ');
   const certificateId=nextId();
   const courseQuery=mongoose.Types.ObjectId.isValid(String(e.courseId||''))?{_id:new mongoose.Types.ObjectId(String(e.courseId))}:{$or:[{code:e.courseId},{slug:e.courseId}]};
-  const course=await mongoose.connection.collection('trainingcourses').findOne(courseQuery);
+  const course=cctvCourse||await mongoose.connection.collection('trainingcourses').findOne(courseQuery);
   const trainingTopics=certificateTopics(course?.slug||e.courseId,course?.trainingTopics);
   const durationHours=course?.durationHours??e.durationHours??(/fire\s+safety|emergency\s+response/i.test(e.courseNameEn||course?.nameEn||course?.en||'')?24:null);
   const level=course?.level||e.level||'';
   const trainerName=course?.trainerName||course?.instructor||e.trainerName||'';
   const signatureName=course?.signatureName||trainerName;
   const trainingId=course?.code||e.courseId||'';
-  const verificationUrl=verifyLink(certificateId,dedicated);
-  const cert=await Certificate.create({certificateId,traineeId:t.traineeId,enrollmentId,courseId:e.courseId,...(dedicated&&mode==='production'?{trafficSelfStudy:true}:{}),courseNameEn:e.courseNameEn,courseNameAr:e.courseNameAr,trainingId,durationHours,level,trainingTopics,trainerName,signatureName,recipientNameEn:nameEn,recipientNameAr:nameAr,idType:t.idType||'',idNumber:t.idNumber||'',email:t.email,score:typeof e.score==='number'?e.score:undefined,verificationUrl});
+  const verificationUrl=verifyLink(certificateId,dedicated,e.courseId);
+  const cert=await Certificate.create({certificateId,traineeId:t.traineeId,enrollmentId,courseId:e.courseId,...(dedicated&&mode==='production'?{trafficSelfStudy:true}:{}),courseNameEn:e.courseNameEn,courseNameAr:e.courseNameAr,trainingId,durationHours,level,trainingTopics,trainerName,signatureName,recipientNameEn:nameEn,recipientNameAr:nameAr,idType:t.idType||'',idNumber:t.idNumber||'',email:t.email,score:!isCctv&&typeof e.score==='number'?e.score:undefined,verificationUrl,...(isCctv?{emailStatus:'qa_suppressed'}:{})});
+  if(isCctv)return cert;
   const subject=`SECURITY INSTRUCTOR | الشهادة | Certificate | ${e.courseNameEn}`;
-  const link=certificateLink(certificateId,dedicated);
+  const link=certificateLink(certificateId,dedicated,e.courseId);
   const text=[
     'العربية','',
     `عزيزي/عزيزتي ${nameAr}،`,'',
@@ -195,7 +208,7 @@ install('post','/api/course-registration',async(req,res,next)=>{
   const originalJson=res.json.bind(res);
   res.json=body=>{
     try{
-      if(body?.ok&&body?.enrollmentId&&body?.course?.id){
+      if(body?.ok&&body?.enrollmentId&&body?.course?.id&&!cctvPilot.isCctv(body.course.id)){
         const slug=clean(req.body?.courseSlug,100);
         Enrollment.findOne({enrollmentId:body.enrollmentId}).lean().then(async e=>{const t=e?await Trainee.findOne({traineeId:e.traineeId}).lean():null;
           if(!t?.email)return;
@@ -288,9 +301,9 @@ install('post','/api/course-registration',async(req,res,next)=>{
 install('patch','/api/admin/enrollments/:enrollmentId/status',async(req,res,next)=>{const originalJson=res.json.bind(res);res.json=async body=>{try{if(body?.enrollmentId&&body.status==='completed'){const cert=await issueForEnrollment(body.enrollmentId);if(cert){body.certificateId=cert.certificateId;body.certificateIssued=true;body.certificateEmailStatus=cert.emailStatus}}}catch(err){console.error('Auto certificate hook failed',err)}return originalJson(body)};next()});
 
 install('post','/api/admin/training-certificates/issue',async(req,res)=>{if(!(await adminAuth(req)))return res.status(401).json({message:'Admin authentication required'});try{const enrollmentId=clean(req.body?.enrollmentId,100);const cert=await issueForEnrollment(enrollmentId);if(!cert)return res.status(400).json({message:'Certificate can only be issued for a completed enrollment with a valid trainee email'});res.status(201).json({ok:true,certificate:cert})}catch(err){console.error(err);res.status(500).json({message:'Unable to issue training certificate'})}});
-install('get','/api/training-certificates/:certificateId',async(req,res)=>{try{const c=await Certificate.findOne({certificateId:clean(req.params.certificateId,100)}).lean();if(!c||isDedicatedTrafficCertificate(c))return res.status(404).json({message:'Certificate not found'});const t=await Trainee.findOne({traineeId:c.traineeId}).lean();res.json({...c,idType:c.idType||t?.idType||'',idNumber:c.idNumber||t?.idNumber||'',trainingId:c.trainingId||c.courseId||'',durationHours:c.durationHours??(/fire\s+safety|emergency\s+response/i.test(c.courseNameEn||'')?24:''),level:c.level||'',trainingTopics:Array.isArray(c.trainingTopics)?c.trainingTopics:[],trainerName:c.trainerName||'',signatureName:c.signatureName||c.trainerName||''})}catch(err){res.status(500).json({message:'Unable to load certificate'})}});
-install('get','/api/training-certificates/:certificateId/qr',async(req,res)=>{try{const c=await Certificate.findOne({certificateId:clean(req.params.certificateId,100)}).lean();if(!c||(isDedicatedTrafficCertificate(c)&&!trafficDatabaseMode()))return res.status(404).end();const png=await QRCode.toBuffer(verifyLink(c.certificateId,isDedicatedTrafficCertificate(c)),{width:180,margin:1,color:{dark:'#0B1F33',light:'#FFFFFF'}});if(isDedicatedTrafficCertificate(c))res.set('Cross-Origin-Resource-Policy','cross-origin');res.type('png').send(png)}catch(err){res.status(500).end()}});
-install('get','/api/verify/training-certificate',async(req,res)=>{try{const c=await Certificate.findOne({certificateId:clean(req.query?.id,100)}).lean();if(!c||isDedicatedTrafficCertificate(c))return res.status(404).json({valid:false,message:'Certificate not found'});const t=await Trainee.findOne({traineeId:c.traineeId}).lean();res.json({valid:c.verificationStatus==='valid',documentType:'Training Certificate',documentTypeAr:'شهادة إتمام دورة تدريبية',certificateId:c.certificateId,traineeId:c.traineeId,recipientNameEn:c.recipientNameEn,recipientNameAr:c.recipientNameAr,courseNameEn:c.courseNameEn,courseNameAr:c.courseNameAr,idType:c.idType||t?.idType||'',idNumber:c.idNumber||t?.idNumber||'',issuedAt:c.issuedAt,status:c.verificationStatus})}catch(err){res.status(500).json({valid:false,message:'Unable to verify certificate'})}});
+install('get','/api/training-certificates/:certificateId',async(req,res)=>{try{const c=await Certificate.findOne({certificateId:clean(req.params.certificateId,100)}).lean();if(!c||privateCctv(c)||isDedicatedTrafficCertificate(c))return res.status(404).json({message:'Certificate not found'});const t=await Trainee.findOne({traineeId:c.traineeId}).lean();res.json({...c,idType:c.idType||t?.idType||'',idNumber:c.idNumber||t?.idNumber||'',trainingId:c.trainingId||c.courseId||'',durationHours:c.durationHours??(/fire\s+safety|emergency\s+response/i.test(c.courseNameEn||'')?24:''),level:c.level||'',trainingTopics:Array.isArray(c.trainingTopics)?c.trainingTopics:[],trainerName:c.trainerName||'',signatureName:c.signatureName||c.trainerName||''})}catch(err){res.status(500).json({message:'Unable to load certificate'})}});
+install('get','/api/training-certificates/:certificateId/qr',async(req,res)=>{try{const c=await Certificate.findOne({certificateId:clean(req.params.certificateId,100)}).lean();if(!c||privateCctv(c)||(isDedicatedTrafficCertificate(c)&&!trafficDatabaseMode()))return res.status(404).end();const png=await QRCode.toBuffer(verifyLink(c.certificateId,isDedicatedTrafficCertificate(c),c.courseId),{width:180,margin:1,color:{dark:'#0B1F33',light:'#FFFFFF'}});if(isDedicatedTrafficCertificate(c))res.set('Cross-Origin-Resource-Policy','cross-origin');res.type('png').send(png)}catch(err){res.status(500).end()}});
+install('get','/api/verify/training-certificate',async(req,res)=>{try{const c=await Certificate.findOne({certificateId:clean(req.query?.id,100)}).lean();if(!c||privateCctv(c)||isDedicatedTrafficCertificate(c))return res.status(404).json({valid:false,message:'Certificate not found'});const t=await Trainee.findOne({traineeId:c.traineeId}).lean();res.json({valid:c.verificationStatus==='valid',documentType:'Training Certificate',documentTypeAr:'شهادة إتمام دورة تدريبية',certificateId:c.certificateId,traineeId:c.traineeId,recipientNameEn:c.recipientNameEn,recipientNameAr:c.recipientNameAr,courseNameEn:c.courseNameEn,courseNameAr:c.courseNameAr,idType:c.idType||t?.idType||'',idNumber:c.idNumber||t?.idNumber||'',issuedAt:c.issuedAt,status:c.verificationStatus})}catch(err){res.status(500).json({valid:false,message:'Unable to verify certificate'})}});
 install('get','/api/admin/training-certificates',async(req,res)=>{if(!(await adminAuth(req)))return res.status(401).json({message:'Admin authentication required'});try{const rows=await Certificate.find({}).sort({issuedAt:-1}).limit(20000).lean();res.json({summary:{certificates:rows.length},certificates:rows})}catch(err){res.status(500).json({message:'Unable to load training certificates'})}});
 const trafficVerifier=mode=>async(req,res)=>{
     try{
@@ -327,7 +340,7 @@ function registerTrainingCertificateDirectRoutes(app){
     try{
       const certificateId=clean(req.params.certificateId,100);
       const cert=await Certificate.findOne({certificateId}).lean();
-      if(!cert||isDedicatedTrafficCertificate(cert))return res.status(404).json({message:'Certificate not found'});
+      if(!cert||privateCctv(cert)||isDedicatedTrafficCertificate(cert))return res.status(404).json({message:'Certificate not found'});
       const trainee=await Trainee.findOne({traineeId:cert.traineeId}).lean();
       const courseQuery=mongoose.Types.ObjectId.isValid(String(cert.courseId||''))?{_id:new mongoose.Types.ObjectId(String(cert.courseId))}:{$or:[{code:cert.courseId},{slug:cert.courseId},{id:cert.courseId},{nameEn:cert.courseNameEn},{courseNameEn:cert.courseNameEn},{en:cert.courseNameEn}]};
       const course=await mongoose.connection.collection('trainingcourses').findOne(courseQuery);
@@ -344,8 +357,8 @@ function registerTrainingCertificateDirectRoutes(app){
     try{
       const certificateId=clean(req.params.certificateId,100);
       const cert=await Certificate.findOne({certificateId}).lean();
-      if(!cert||(isDedicatedTrafficCertificate(cert)&&!trafficDatabaseMode()))return res.status(404).end();
-      const verificationUrl=verifyLink(certificateId,isDedicatedTrafficCertificate(cert));
+      if(!cert||privateCctv(cert)||(isDedicatedTrafficCertificate(cert)&&!trafficDatabaseMode()))return res.status(404).end();
+      const verificationUrl=verifyLink(certificateId,isDedicatedTrafficCertificate(cert),cert.courseId);
       const svg=await QRCode.toString(verificationUrl,{type:'svg',width:300,margin:2,errorCorrectionLevel:'H',color:{dark:'#0B1F33',light:'#FFFFFF'}});
       if(isDedicatedTrafficCertificate(cert))res.set('Cross-Origin-Resource-Policy','cross-origin');
       res.set('Cache-Control','no-store').type('image/svg+xml').send(svg);
@@ -356,9 +369,9 @@ function registerTrainingCertificateDirectRoutes(app){
       const certificateId=clean(req.query?.id,100);
       if(!certificateId)return res.status(400).json({valid:false,message:'Certificate ID is required'});
       const cert=await Certificate.findOne({certificateId}).lean();
-      if(!cert||isDedicatedTrafficCertificate(cert))return res.status(404).json({valid:false,message:'Certificate not found'});
+      if(!cert||privateCctv(cert)||isDedicatedTrafficCertificate(cert))return res.status(404).json({valid:false,message:'Certificate not found'});
       const trainee=await Trainee.findOne({traineeId:cert.traineeId}).lean();
-      const rawId=String(cert.idNumber||trainee?.idNumber||''); const maskedId=rawId.length>4?'•'.repeat(Math.max(0,rawId.length-4))+rawId.slice(-4):rawId; res.set('Cache-Control','no-store').json({valid:cert.verificationStatus==='valid',documentType:'Training Certificate',documentTypeAr:'شهادة إتمام دورة تدريبية',certificateId:cert.certificateId,recipientNameEn:cert.recipientNameEn,recipientNameAr:cert.recipientNameAr,courseNameEn:cert.courseNameEn,courseNameAr:cert.courseNameAr,idType:cert.idType||trainee?.idType||'',idNumberMasked:maskedId,issuedAt:cert.issuedAt,status:cert.verificationStatus,verificationUrl:verifyLink(certificateId,isDedicatedTrafficCertificate(cert))});
+      const rawId=String(cert.idNumber||trainee?.idNumber||''); const maskedId=rawId.length>4?'•'.repeat(Math.max(0,rawId.length-4))+rawId.slice(-4):rawId; res.set('Cache-Control','no-store').json({valid:cert.verificationStatus==='valid',documentType:'Training Certificate',documentTypeAr:'شهادة إتمام دورة تدريبية',certificateId:cert.certificateId,recipientNameEn:cert.recipientNameEn,recipientNameAr:cert.recipientNameAr,courseNameEn:cert.courseNameEn,courseNameAr:cert.courseNameAr,idType:cert.idType||trainee?.idType||'',idNumberMasked:maskedId,issuedAt:cert.issuedAt,status:cert.verificationStatus,verificationUrl:verifyLink(certificateId,isDedicatedTrafficCertificate(cert),cert.courseId)});
     }catch(err){console.error('Certificate verification failed',err);res.status(500).json({valid:false,message:'Unable to verify certificate'})}
   });
 }
