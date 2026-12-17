@@ -33,8 +33,8 @@ const LATIN_CUES={
   es:/\b(cual|cuales|como|que|explica|quiero|curso|puedo|para|sobre|relevo|privacidad|grabacion)\b/g,
   de:/\b(was|wie|warum|welche|erklare|bitte|kurs|der|die|beim|datenschutz|schichtubergabe|zeitstempel)\b/g
 };
-const EN_CUE=/\b(how|what|which|why|when|where|explain|define|course|tell|give|can i|guide|handover|playback|timestamp|timestamps|incident|alarm|privacy|outage|camera|cctv|simulation|emergency|observation|authority)\b/;
-const AR_CUE=/(?:^| )(ايش|ازاي|كيف|كيفاش|شنو|شلون|شو|واش|عافاك|ابي|ابغى|ابغي|وش|بدي|عايز|عاوز|ايه|ممكن|اقدر|اكتب|سجل|ابلغ|شرح|طريقة|وقت|وقتاش|كاميرا|كاميرات|وردية|الوردية|النوبة|الورديه|الصلاحيات|الصلاحية|بلاغ|البلاغ|التصعيد|الخصوصية|الطوارئ|التسجيل|انذار|الانذار|الاختبار)(?= |$)/u;
+const EN_CUE=/\b(how|what|which|why|when|where|explain|define|course|tell|give|can i|guide|handover|playback|timestamp|timestamps|incident|alarm|privacy|outage|camera|cctv|simulation|emergency|observation|authority|live view|equipment|fault|continuity|retrieval|monitoring|evidence|communications)\b/;
+const AR_CUE=/(?:^| )(ايش|ازاي|كيف|كيفاش|شنو|شلون|شو|واش|عافاك|ابي|ابغى|ابغي|وش|بدي|عايز|عاوز|ايه|ممكن|اقدر|اكتب|سجل|ابلغ|شرح|طريقة|وقت|وقتاش|كاميرا|كاميرات|وردية|الوردية|النوبة|الورديه|الصلاحيات|الصلاحية|بلاغ|البلاغ|التصعيد|الخصوصية|الطوارئ|التسجيل|انذار|الانذار|الانذارات|الاختبار|المباشر|مكونات|الملاحظة|المراقبة|الادلة|الدليل|الاعطال|عطل|استمرارية|المحاكاة|الطابع|استرجاع|الطوابع|الاخلاء|الحوادث|الشاشات)(?= |$)/u;
 const AR_VARIANTS=[
   [/(?:استلام|تسليم|تبديل|اسلم|استلم|نستلم|نسلم|اسوي|نبدل|ابدل|استلامي)\s+(?:(?:ال)?(?:نوبة|نوبه|وردية|ورديه|شفت|شيفت|مناوبة|مناوبه))/, 'استلام وتسليم الوردية'],
   [/(?:اسجل|اكتب|اثبت|اوثق)\s+(?:ال)?(?:وقت|توقيت)/, 'توثيق الطابع الزمني'],
