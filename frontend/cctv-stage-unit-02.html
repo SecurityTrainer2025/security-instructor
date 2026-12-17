@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>CCTV Practice Lab | تدريب مشغّلي الكاميرات</title>
+<style>
+:root{--navy:#0b1f33;--gold:#c8a96b;--pale:#f2f5f8;--text:#13283d;--border:#d4dfe8}*{box-sizing:border-box}body{margin:0;background:var(--pale);font:16px/1.65 system-ui,"Segoe UI",Tahoma,sans-serif;color:var(--text)}main{max-width:940px;margin:auto;padding:24px}header,section,fieldset{border:1px solid var(--border);border-radius:14px;padding:22px;margin:0 0 16px;background:white}header{background:var(--navy);border-top:5px solid var(--gold);color:white}header p:first-child{color:#f1d8a1;margin-top:0}h1,h2,h3{line-height:1.35;margin-top:0}h1 span,h2 span{display:block}.bi{display:grid;grid-template-columns:1fr 1fr;gap:20px}.bi p{margin:.5rem 0}.guide{border-inline-start:4px solid var(--gold);padding-inline-start:12px}legend{font-weight:700;padding:0 7px}label{display:block;border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin:9px 0;cursor:pointer}label:focus-within{outline:2px solid var(--navy)}label span[lang=ar]{display:block;margin-inline-start:22px}button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:10px 16px;background:var(--gold);color:var(--navy);cursor:pointer}button[type=reset]{background:#e3eaf1;margin-inline-start:6px}.reply{background:#edf4f9;padding:.6rem 1rem;border-radius:8px}.reply:empty{display:none}a{color:#124675}footer{color:#4a6074}@media(max-width:650px){main{padding:11px}header,section,fieldset{padding:15px}.bi{grid-template-columns:1fr;gap:8px}}
+
+.si-helper{position:static;scroll-margin-top:24px;background:#fff;border:1px solid #b9c9db;border-top:4px solid var(--gold);border-radius:14px;overflow:hidden;margin:0 0 16px;padding:0}
+.si-launch{position:fixed;z-index:10;right:16px;bottom:16px;bottom:max(16px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 32px);background:var(--navy);color:#fff;border:2px solid var(--gold);border-radius:999px;box-shadow:0 4px 14px #0b1f3333;font-size:.9rem;padding:6px 13px}
+.si-launch[aria-expanded=true]{display:none}
+main{padding-bottom:76px}
+.si-helper summary{padding:11px 16px;color:#fff;background:var(--navy);font-weight:700;cursor:pointer}
+.si-launch:focus-visible,.si-helper summary:focus-visible,.si-helper button:focus-visible,.si-helper select:focus-visible{outline:3px solid #3272a1;outline-offset:2px}
+.si-helper .si-body{padding:13px 15px}.si-helper .si-body>p{margin:0 0 8px}.si-helper .si-caption{font-size:.83rem;color:#4a6074}
+.si-helper label{margin:5px 0;border:0;padding:0;cursor:auto}.si-helper select{display:block;width:100%;font:inherit;margin:4px 0 9px;padding:5px}
+.si-helper .si-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.si-helper button{font-size:.88rem;padding:6px 4px}
+.si-helper .si-response{margin:10px 0 0;padding:8px 10px;background:#edf4f9;border-radius:8px}.si-helper .si-response p{margin:.2em 0 .5em}.si-helper .si-response small{display:block;color:#4a6074}
+@media(max-width:650px){main{padding-bottom:70px}.si-helper .si-body{padding:11px}}
+</style>
+<main>
+<header><p>SECURITY INSTRUCTOR · STAGING PRACTICE / تدريب على بيئة الاختبار</p><h1>Unit 2: System components and live view <span lang="ar" dir="rtl">الوحدة الثانية: مكوّنات النظام والعرض المباشر</span></h1>
+<div class="bi"><p>Practise identifying a feed, checking its status and reporting what you can confirm. These five scenarios are for training only and do not issue a certificate.</p><p lang="ar" dir="rtl">اتدرّب على تحديد مصدر البث وفحص حالته والإبلاغ عن اللي تقدر تأكده. المواقف الخمسة للتدريب فقط، ولا تصدر عنها شهادة.</p></div></header>
+<section><h2>Check the source before you rely on the picture <span lang="ar" dir="rtl">تحقّق من المصدر قبل الاعتماد على الصورة</span></h2>
+<div class="bi guide"><div><p><strong>1. Source and live view:</strong> The camera captures the scene. The video management system organizes the views. The recording system saves footage when configured and operating.</p><p><strong>2. Match the view to the location:</strong> Match the camera identifier and a visible fixed landmark before reporting what you see.</p><p><strong>3. Record what you verified:</strong> Log the time, camera ID and observed status. Verify playback separately when authorized; do not assume a live picture means a recording exists.</p></div><div lang="ar" dir="rtl"><p><strong>١. مصدر الصورة والبث المباشر:</strong> الكاميرا بتلتقط المشهد، ونظام إدارة الفيديو بينظم العرض. حفظ التسجيل يعتمد على إعدادات نظام التسجيل وحالته.</p><p><strong>٢. مطابقة المشهد بالموقع:</strong> طابق معرّف الكاميرا ومعلم ثابت ظاهر في المشهد قبل ما تبلّغ عن اللي شايفه.</p><p><strong>٣. توثيق ما تم التحقق منه:</strong> سجّل الوقت ومعرّف الكاميرا والحالة اللي لاحظتها. افحص الاسترجاع بشكل منفصل لما يكون مسموح لك؛ الصورة الحية وحدها مش دليل إن فيه تسجيل.</p></div></div></section>
+<details class="si-helper" id="siLessonHelper">
+ <summary>Ask SI / اسأل SI</summary>
+ <div class="si-body">
+  <p>Study helper <span lang="ar" dir="rtl">مساعد شرح الدرس</span></p>
+  <p class="si-caption"><span lang="ar" dir="rtl">نسخة تجريبية بإجابات مُراجعة، وليست دردشة ذكاء اصطناعي توليدي.</span><br>Trial version with reviewed explanations, not a generative chat.</p>
+  <label for="siStudyTopic">Choose a topic / <span lang="ar" dir="rtl">اختار الموضوع</span></label>
+  <select id="siStudyTopic"><option value="view">Live view and playback / البث والاسترجاع</option><option value="match">Match the camera / مطابقة الكاميرا</option><option value="log">Record the result / توثيق النتيجة</option></select>
+  <div class="si-actions" aria-label="Study options / خيارات الشرح">
+   <button type="button" data-si-mode="simplify">Simplify<br><span lang="ar">بسّط</span></button>
+   <button type="button" data-si-mode="example">Example<br><span lang="ar">مثال</span></button>
+   <button type="button" data-si-mode="term">Term<br><span lang="ar">مصطلح</span></button>
+  </div>
+  <div id="siStudyResponse" class="si-response" role="status" aria-live="polite" hidden></div>
+ </div>
+</details>
+<form id="practice">
+<fieldset><legend>1. Live view / البث المباشر</legend><div class="bi"><p>A screen shows the loading area at 14:05. What can you confirm from that observation alone?</p><p lang="ar" dir="rtl">الشاشة بتعرض منطقة التحميل الساعة ١٤:٠٥. إيه اللي تقدر تأكده من الملاحظة دي لوحدها؟</p></div>
+<label><input name="q1" type="radio" value="a" required> The displayed view was visible when I checked.<span lang="ar" dir="rtl">المشهد المعروض كان ظاهرًا وقت الفحص.</span></label>
+<label><input name="q1" type="radio" value="b"> All footage for the afternoon is available.<span lang="ar" dir="rtl">كل تسجيلات فترة بعد الظهر موجودة.</span></label></fieldset>
+<fieldset><legend>2. Camera identity / معرّف الكاميرا</legend><div class="bi"><p>Two training feeds are both labelled “Front lobby”. How should you identify the one in the assignment?</p><p lang="ar" dir="rtl">صورتان تدريبيتان عليهما اسم «الاستقبال الرئيسي». إزاي تتأكد من الصورة المقصودة في المهمة؟</p></div>
+<label><input name="q2" type="radio" value="a" required> Assume the first tile is the right one.<span lang="ar" dir="rtl">افترض إن أول صورة في العرض هي المقصودة.</span></label>
+<label><input name="q2" type="radio" value="b"> Compare the camera identifier with the authorized list and a fixed landmark.<span lang="ar" dir="rtl">طابق معرّف الكاميرا مع القائمة المعتمدة ومعلم ثابت في المشهد.</span></label></fieldset>
+<fieldset><legend>3. Playback / استرجاع التسجيل</legend><div class="bi"><p>An authorized replay check does not show the 09:20–09:25 training interval. What should the operator log?</p><p lang="ar" dir="rtl">فحص الاسترجاع المصرّح به ما أظهرش الفترة التدريبية من ٠٩:٢٠ إلى ٠٩:٢٥. إيه اللي يتسجّل؟</p></div>
+<label><input name="q3" type="radio" value="a" required> The camera ID, exact interval, the result observed and whom you informed.<span lang="ar" dir="rtl">معرّف الكاميرا والفترة بدقة والنتيجة اللي ظهرت ومين بلغته.</span></label>
+<label><input name="q3" type="radio" value="b"> That the recorder failed for the entire day.<span lang="ar" dir="rtl">إن جهاز التسجيل تعطّل طول اليوم.</span></label></fieldset>
+<fieldset><legend>4. View layout / ترتيب المشاهد</legend><div class="bi"><p>Your training task is to monitor reception, the delivery entrance and the waiting area. What should you check after arranging the three views?</p><p lang="ar" dir="rtl">مطلوب تتابع الاستقبال ومدخل التوريد ومنطقة الانتظار في التمرين. تراجع إيه بعد تنظيم المشاهد الثلاثة؟</p></div>
+<label><input name="q4" type="radio" value="a" required> Only that three tiles are shown.<span lang="ar" dir="rtl">بس إن فيه ثلاث صور ظاهرة.</span></label>
+<label><input name="q4" type="radio" value="b"> That each tile matches its assigned location and the display information is readable.<span lang="ar" dir="rtl">إن كل صورة بتطابق الموقع المطلوب وإن بيانات العرض مقروءة.</span></label></fieldset>
+<fieldset><legend>5. Status check / فحص الحالة</legend><div class="bi"><p>The picture briefly freezes during a training check. What is the best next action?</p><p lang="ar" dir="rtl">الصورة جمّدت لثوانٍ أثناء فحص تدريبي. إيه أفضل إجراء بعد كده؟</p></div>
+<label><input name="q5" type="radio" value="a" required> Note the camera ID and time, follow the authorized check and report the limitation if it persists.<span lang="ar" dir="rtl">سجّل معرّف الكاميرا والوقت، واتبع طريقة الفحص المعتمدة وبلّغ لو المشكلة استمرت.</span></label>
+<label><input name="q5" type="radio" value="b"> Delete the recording and change system settings immediately.<span lang="ar" dir="rtl">امسح التسجيل وغيّر إعدادات النظام فورًا.</span></label></fieldset>
+<button type="submit">Check my answers / راجع إجاباتي</button><button type="reset">Reset / ابدأ من جديد</button>
+<div id="result" class="reply" role="status" tabindex="-1"></div></form>
+<footer><p><a href="cctv-stage-exercise.html?rev=unit2">Back to Unit 1 / العودة للوحدة الأولى</a></p><p><a href="index.html#courses">Back to staging courses / العودة لدورات الاختبار</a></p></footer>
+</main>
+
+<button class="si-launch" id="siLessonLauncher" type="button" aria-controls="siLessonHelper" aria-expanded="false">Ask SI / <span lang="ar" dir="rtl">اسأل SI</span></button>
+<script>
+const practice=document.getElementById('practice');
+const result=document.getElementById('result');
+const correct=["a","b","a","b","a"];
+const reasons=[["Seeing a picture does not confirm that the required period was recorded.","ظهور الصورة ما يأكدش إن الفترة المطلوبة اتسجلت."],["An identifier and a fixed landmark give you two checks on the same view.","المعرّف والمعلم الثابت بيدّوك طريقتين للتأكد من المشهد نفسه."],["Record the exact gap you saw; the cause and wider scope are not yet confirmed.","وثّق حدود الفجوة اللي شوفتها؛ سببها ونطاقها الأوسع لسه مش مؤكدين."],["The number of views is not enough; each view must match the assigned location.","عدد المشاهد لوحده مش كفاية؛ لازم كل مشهد يطابق الموقع المطلوب."],["Report what you observed without changing settings or deleting records outside your authority.","بلّغ باللي لاحظته من غير ما تغيّر إعدادات أو تمسح سجلات خارج صلاحيتك."]];
+practice.addEventListener('submit',event=>{
+event.preventDefault();const attempts=new FormData(practice);let score=0;result.replaceChildren();
+const heading=document.createElement('p');result.append(heading);
+const list=document.createElement('ol');
+for(const [i,answer] of correct.entries()){
+const pass=attempts.get('q'+(i+1))===answer;if(pass)score++;
+const li=document.createElement('li');li.textContent=(pass?'Correct. ':'Review this one. ')+reasons[i][0];
+const ar=document.createElement('p');ar.lang='ar';ar.dir='rtl';ar.textContent=(pass?'صحيح. ':'راجع السؤال ده. ')+reasons[i][1];li.append(ar);list.append(li);
+}
+heading.textContent=score+' / '+correct.length+' · Practice result / نتيجة التدريب';result.append(list);result.focus();
+});
+practice.addEventListener('reset',()=>result.replaceChildren());
+
+const siText={"view":{"ref":["1. Source and live view","١. مصدر الصورة والبث المباشر"],"simplify":["The camera captures the image. The live view displays the current feed, while the recording system saves footage according to its configuration.","الكاميرا بتلتقط الصورة. العرض المباشر بيبيّن البث الحالي، ونظام التسجيل بيحفظ اللقطات حسب إعداداته."],"example":["A live image from the training gate may still be visible when the exercise recording is not available. Treat them as separate checks.","ممكن تشوف بوابة التدريب في العرض المباشر، لكن تسجيل التمرين مش متاح. راجع كل حالة لوحدها."],"term":["Live view means watching a camera feed as it is received. Playback means viewing footage that was recorded earlier.","Live view يعني مشاهدة البث وقت وصوله. Playback يعني مشاهدة تسجيل محفوظ من وقت سابق."]},"match":{"ref":["2. Match the view to the location","٢. مطابقة المشهد بالموقع"],"simplify":["Use the approved camera list and a fixed feature in the image. A familiar-looking tile alone is not enough.","استخدم قائمة الكاميرات المعتمدة ومعلم ثابت جوّه الصورة. كون المشهد شكله مألوف مش دليل كافي."],"example":["Two corridors look alike. Compare the camera identifier in the training list and a fixed landmark like a numbered door.","ممرّين شكلهم متشابه. طابق المعرّف في قائمة التدريب ومعلم ثابت زي باب عليه رقم."],"term":["A camera identifier is the unique label you use to distinguish one device or feed from another.","Camera identifier يعني المعرّف المميّز اللي بتفرّق بيه بين كاميرا أو بث والتاني."]},"log":{"ref":["3. Record what you verified","٣. توثيق ما تم التحقق منه"],"simplify":["Write what you observed and what you still cannot confirm. Include the camera ID, the time and the follow-up action.","اكتب اللي لاحظته واللي لسه مش متأكد منه. اذكر معرّف الكاميرا والوقت وإجراء المتابعة."],"example":["A useful note says: ‘Training view V-06 at 10:10: live picture visible; recording not yet verified. Follow-up requested.’","مثال لقيد مفيد: «المشهد التدريبي V-06 الساعة ١٠:١٠: الصورة المباشرة ظاهرة؛ التسجيل لسه غير متحقق منه. تم طلب المتابعة»."],"term":["A recording gap is a period within the requested interval for which footage is missing or unavailable during the authorized check.","Recording gap يعني فجوة تسجيل: فترة داخل الوقت المطلوب ما ظهرش لها تسجيل أثناء الفحص المصرّح به."]}};
+const siHelper=document.getElementById('siLessonHelper'),siLauncher=document.getElementById('siLessonLauncher'),siSummary=siHelper.querySelector('summary');
+siLauncher.addEventListener('click',()=>{
+ siHelper.open=true;siLauncher.setAttribute('aria-expanded','true');
+ siSummary.focus({preventScroll:true});siHelper.scrollIntoView({block:'nearest'});
+});
+siHelper.addEventListener('toggle',()=>{siLauncher.setAttribute('aria-expanded',String(siHelper.open));});
+siHelper.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&siHelper.open){
+  event.preventDefault();siHelper.open=false;siLauncher.setAttribute('aria-expanded','false');siLauncher.focus({preventScroll:true});
+ }
+});
+const siTopic=document.getElementById('siStudyTopic'),siResponse=document.getElementById('siStudyResponse');
+siHelper.querySelectorAll('[data-si-mode]').forEach(button=>button.addEventListener('click',()=>{
+ const topic=siText[siTopic.value],pair=topic?.[button.dataset.siMode];if(!pair)return;
+ siResponse.replaceChildren();
+ for(const [text,lang] of [[pair[0],'en'],[pair[1],'ar']]){
+  const line=document.createElement('p');line.textContent=text;line.lang=lang;if(lang==='ar')line.dir='rtl';siResponse.append(line);
+ }
+ const ref=document.createElement('small');ref.textContent='From this lesson / من الدرس: '+topic.ref.join(' · ');siResponse.append(ref);siResponse.hidden=false;
+}));
+siTopic.addEventListener('change',()=>{siResponse.replaceChildren();siResponse.hidden=true;});
+</script></html>
