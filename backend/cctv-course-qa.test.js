@@ -6,7 +6,7 @@ const pilot=require('./cctv-stage-pilot');
 const {registerCctvCourseQa,normalizeQuestion,answerQuestion}=require('./cctv-course-qa');
 const route='/api/admin/cctv-course-qa';
 const env={SI_DEPLOYMENT_ENV:'staging',SI_CCTV_STAGE_QA:'true',SI_TRAFFIC_STAGING_DB_NAME:'si_qa_staging',
-  SI_QA_TEST_EMAIL:'qa@example.test',SI_CCTV_COURSE_QA:'true'};
+  SI_QA_TEST_EMAIL:'qa@example.test',SI_CCTV_COURSE_QA:'true',SI_CCTV_COURSE_QA_REVISION:'3'};
 const titles=[
   ['Shift handover and authority','تسليم الوردية والصلاحيات'],
   ['System components and live view','مكونات النظام والعرض المباشر'],
@@ -35,7 +35,7 @@ function harness({settings=env,dbName=env.SI_TRAFFIC_STAGING_DB_NAME,course=pilo
     seen.push(name);
     if(name==='trainingcourses')return{findOne:async()=>course};
     assert.equal(name,'cctvcoursedraftrevisions');
-    return {find(query){assert.deepEqual(query,{courseId:pilot.CCTV_CODE});return{sort(){return this;},limit(){return this;},async next(){return stored;}};}};
+    return {async findOne(query){assert.deepEqual(query,{_id:pilot.CCTV_CODE+':3',courseId:pilot.CCTV_CODE});return stored;}};
   }};
   registerCctvCourseQa(app,{requireAdmin:auth,getDb:()=>db,env:settings});
   assert.equal(args[0],route);assert.equal(args[1],auth);
@@ -99,7 +99,8 @@ test('requires admin and exact existing opt-in staging; refuses provider or extr
   assert.deepEqual(denied.seen,[]);
   assert.throws(()=>normalizeQuestion({language:'en',question:'valid question',provider:true}));
   for(const input of [{settings:{...env,SI_DEPLOYMENT_ENV:'production'}},{dbName:'other_staging'},
-    {settings:{...env,SI_CCTV_STAGE_QA:'false'}},{settings:{...env,SI_CCTV_COURSE_QA:'false'}},
+    {settings:{...env,SI_CCTV_STAGE_QA:'false'}},{settings:{...env,SI_CCTV_COURSE_QA:'false'}},{settings:{...env,SI_CCTV_COURSE_QA_REVISION:''}},
+    {settings:{...env,SI_CCTV_COURSE_QA_REVISION:'0'}},
     {course:{...pilot.COURSE,status:'active'}}]){
     const h=harness(input);assert.equal((await h.call()).code,404);assert.ok(!h.seen.includes('cctvcoursedraftrevisions'));
   }
