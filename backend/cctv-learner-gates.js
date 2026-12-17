@@ -23,6 +23,7 @@ function assessLearnerProgress(enrollment, rows){
   const out={eligible:false,completedSteps:[],nextStep:null};
   if(enrollment?.courseId!==CODE||enrollment?.cctvTrack!==TRACK||!['pending','confirmed','active','completed'].includes(enrollment.status)||
     !Array.isArray(rows)||rows.length>MAX_ROWS)return out;
+  if(enrollment.status==='pending'||enrollment.status==='confirmed')return {...out,nextStep:{component:'activate'}};
   let prior=0;
   for(const step of STEPS){
     const records=rows.filter(r=>identityMatches(r,enrollment)&&r.component===step.component&&
