@@ -3,7 +3,8 @@
 const CCTV_CODE='CRS-CCTV-001';
 const CCTV_SLUG='cctv-security-control-room-operations';
 const STAGING_FRONTEND='https://si-staging-ui.onrender.com';
-const QA_PASS_SCORE=70; // Synthetic pilot threshold; not a production course policy.
+const QA_THRESHOLDS={theory:70,practical:80}; // Test-only thresholds, not a production course policy.
+const POLICY='cctv-qa-v1';
 const COURSE = Object.freeze({
   code:CCTV_CODE, slug:CCTV_SLUG,
   nameEn:'CCTV & Security Control Room Operations',
@@ -13,7 +14,7 @@ const COURSE = Object.freeze({
   descriptionEn:'Staging curriculum preview and instructor-assessed workflow test for CCTV operators and assistants.',
   descriptionAr:'معاينة تدريبية واختبار تجريبي لمسار التقييم بإشراف المدرب لمشغلي الكاميرات والمساعدين.',
   durationHours:40, level:'Beginner and experienced operators / مبتدئون وذوو خبرة',
-  status:'draft', pilotOnly:true, courseCertificatePolicy:'cctv-qa-v1',
+  status:'draft', pilotOnly:true, courseCertificatePolicy:POLICY,
   trainingTopics:[
     ['Control room responsibilities and conduct','مسؤوليات غرفة التحكم والسلوك المهني','1'],
     ['Cameras, screens, and system checks','الكاميرات والشاشات وفحص الجاهزية','2'],
@@ -41,7 +42,7 @@ function stagingReady(db, env=process.env){
 }
 function isQaCourse(course){
   return course?.code===CCTV_CODE&&course?.slug===CCTV_SLUG&&
-    course?.status==='draft'&&course?.pilotOnly===true&&course?.courseCertificatePolicy==='cctv-qa-v1';
+    course?.status==='draft'&&course?.pilotOnly===true&&course?.courseCertificatePolicy===POLICY;
 }
 function canRegister(db,course,email,env=process.env){
   const approved=normalized(env.SI_QA_TEST_EMAIL);
@@ -67,11 +68,35 @@ async function loadQaCourse(db, env=process.env){
   const row=await db.collection('trainingcourses').findOne({code:CCTV_CODE,slug:CCTV_SLUG});
   return isQaCourse(row)?row:null;
 }
-async function hasQaPass(db,enrollment,course,email,env=process.env){
-  if(enrollment?.courseId!==CCTV_CODE||enrollment?.status!=='completed'||!canRegister(db,course,email,env))return false;
-  const result=await db.collection('assessmentresults').find({
-    enrollmentId:enrollment.enrollmentId,traineeId:enrollment.traineeId,courseId:CCTV_CODE
-  }).sort({attempt:-1}).limit(1).next();
-  return Boolean(result&&result.result==='pass'&&Number.isFinite(result.score)&&result.score>=QA_PASS_SCORE&&result.score<=100);
+function qaAssessmentFields(input, score){
+  const component=input.component;
+  if(!Object.hasOwn(QA_THRESHOLDS,component)||!Number.isFinite(score)||score<0||score>100){
+    throw new Error('Enter a CCTV theory or practical score from 0 to 100');
+  }
+  const criticalFailures=component==='practical'?input.criticalFailures:0;
+  if(!Number.isInteger(criticalFailures)||criticalFailures<0||criticalFailures>30){
+    throw new Error('Enter the number of critical practical failures (0–30)');
+  }
+  return {component,criticalFailures,assessmentPolicy:POLICY,
+    result:score>=QA_THRESHOLDS[component]&&criticalFailures===0?'pass':'fail'};
 }
-module.exports={CCTV_CODE,CCTV_SLUG,STAGING_FRONTEND,COURSE,isCctv,stagingReady,isQaCourse,canRegister,seedStagingCctv,loadQaCourse,hasQaPass};
+async function hasQaPass(db,enrollment,course,email,env=process.env){
+  if(enrollment?.courseId!==CCTV_CODE||
+    !['pending','confirmed','active','completed'].includes(enrollment.status)||
+    !canRegister(db,course,email,env))return false;
+  const results=await Promise.all(Object.keys(QA_THRESHOLDS).map(component=>
+    db.collection('assessmentresults').find({
+      enrollmentId:enrollment.enrollmentId,traineeId:enrollment.traineeId,courseId:CCTV_CODE,
+      assessmentPolicy:POLICY,component
+    }).sort({attempt:-1}).limit(1).next()));
+  return results.every(result=>result?.result==='pass'&&
+    Number.isFinite(result.score)&&result.score>=QA_THRESHOLDS[result.component]&&
+    result.score<=100&&result.criticalFailures===0);
+}
+async function canCompleteQa(db,enrollment,env=process.env){
+  if(!stagingReady(db,env))return false;
+  const [course,trainee]=await Promise.all([loadQaCourse(db,env),
+    db.collection('trainees').findOne({traineeId:enrollment.traineeId},{projection:{email:1}})]);
+  return hasQaPass(db,enrollment,course,trainee?.email,env);
+}
+module.exports={CCTV_CODE,CCTV_SLUG,STAGING_FRONTEND,COURSE,isCctv,stagingReady,isQaCourse,canRegister,seedStagingCctv,loadQaCourse,qaAssessmentFields,hasQaPass,canCompleteQa};
