@@ -45,6 +45,9 @@ jobs:
           print("PASS | Workshop tab, Staging-only invitation mode, and safety guard are present.")
           PY
           node --check /tmp/si-admin-inline.js
+      - name: Verify certificate issuance and links across all courses
+        id: certificates
+        run: node scripts/verify_certificate_routes.js
       - name: Check public frontend
         id: frontend
         shell: bash
@@ -95,9 +98,9 @@ jobs:
         if: always()
         shell: bash
         run: |
-          if [ "${{ steps.frontend.outputs.failed }}" = "true" ] || [ "${{ steps.api.outputs.failed }}" = "true" ]; then
+          if [ "${{ steps.certificates.outcome }}" != "success" ] || [ "${{ steps.frontend.outputs.failed }}" = "true" ] || [ "${{ steps.api.outputs.failed }}" = "true" ]; then
             echo "## Result: FAIL — investigate the failed checks above" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           else
-            echo "## Result: PASS — public pages and self-study course API responded as expected" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Result: PASS — certificate checks passed; public pages and self-study course API responded as expected" >> "$GITHUB_STEP_SUMMARY"
           fi
