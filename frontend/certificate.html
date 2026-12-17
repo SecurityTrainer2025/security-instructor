@@ -381,6 +381,20 @@ try{
   if(!id||!API)throw new Error('Certificate ID and service are required');
   const endpoint=traffic?window.SI_TRAFFIC_VERIFY_PATH+'?id='+encodeURIComponent(id)+'&view=certificate':'/api/training-certificates/'+encodeURIComponent(id);
   const r=await fetch(API+endpoint,{cache:'no-store'});
+  // Old dashboard links omitted the Traffic flag. Only redirect after
+  // the production Traffic verifier confirms this exact certificate.
+  if(!traffic&&r.status===404&&window.SI_TRAFFIC_MODE==='production'&&window.SI_TRAFFIC_API===API){
+    const candidate=await fetch(API+window.SI_TRAFFIC_VERIFY_PATH+'?id='+encodeURIComponent(id),{cache:'no-store'});
+    if(candidate.ok){
+      const confirmed=await candidate.json();
+      if(confirmed.valid&&confirmed.courseId==='CRS-TRAFFIC-001'&&confirmed.certificateId===id){
+        const target=new URL(location.href);
+        target.searchParams.set('traffic','1');
+        location.replace(target.href);
+        return;
+      }
+    }
+  }
   const raw=await r.text();let d;
   try{d=JSON.parse(raw)}catch{throw new Error('Certificate service returned an invalid response')}
   if(!r.ok)throw new Error(d.message||'Certificate not found');
