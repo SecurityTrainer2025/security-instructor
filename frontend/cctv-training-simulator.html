@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SI Control Room Training Simulator</title>
+<style>
+:root{color-scheme:dark;--bg:#081725;--surface:#102a43;--deep:#0b1f33;--gold:#e5c590;--paper:#f7f7fa;--muted:#c3d8e8;--line:#56708a;--green:#9ce0b4;--red:#ffbcad}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--paper);font:16px/1.6 system-ui,sans-serif}
+.page{max-width:1160px;margin:auto;padding:22px}header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:20px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.mark{letter-spacing:.13em;font-size:.84rem;font-weight:800;color:var(--gold)}h1,h2,h3,p{margin:.2em 0 .7em}h1{font-size:clamp(1.6rem,5vw,2.65rem);line-height:1.2}h2{font-size:1.24rem}h3{font-size:1rem}
+.controls,.grid,.lower,.tiles,.pillbar{display:grid;gap:12px}.controls{grid-template-columns:minmax(190px,2fr) repeat(4,minmax(90px,1fr));align-items:end}.grid{grid-template-columns:1.1fr .9fr;margin:14px 0}.lower{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0 16px}
+.card,.tile{border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:14px;min-width:0}.tile{background:var(--deep);padding:8px}.tile.focus{border-color:var(--gold)}svg{display:block;width:100%;height:auto;background:#16344b;border-radius:6px}
+label{display:block;font-weight:680;margin-top:8px}select,textarea,button{font:inherit;color:inherit}select,textarea{border:1px solid var(--line);background:var(--deep);border-radius:7px;width:100%;padding:8px}
+button{border:1px solid var(--gold);background:transparent;color:var(--gold);border-radius:7px;padding:8px 12px;cursor:pointer;font-weight:750}button.primary{background:var(--gold);color:var(--bg)}button:hover{filter:brightness(1.2)}button:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.small,.caption{color:var(--muted);font-size:.88rem}.warn{color:var(--gold)}.hint{margin-top:.5em;color:var(--muted)}.flash{min-height:2em;margin-top:8px;color:var(--green)}.flash.err{color:var(--red)}
+.pillbar{display:flex;flex-wrap:wrap;margin-bottom:8px}.pill{padding:2px 8px;border:1px solid var(--line);border-radius:100px;font-size:.82rem}.done{color:var(--green);border-color:var(--green)}.clock{font-size:1.25rem;color:var(--gold);font-variant-numeric:tabular-nums}
+ul{padding-inline-start:1.35em}li{overflow-wrap:anywhere}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}textarea{resize:vertical;min-height:65px}footer{margin-top:20px;padding-top:10px;border-top:1px solid var(--line)}[hidden]{display:none!important}
+@media(max-width:780px){.grid,.lower{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr}.controls label{grid-column:1/-1}}
+@media(max-width:390px){.page{padding:12px}.tiles{grid-template-columns:1fr}.tile svg{max-height:120px}}
+</style>
+</head>
+<body><div class="page">
+<header><div class="brand"><span class="mark">SI · SECURITY INSTRUCTOR</span><button id="language" type="button" aria-label="Change language">English</button></div><h1 data-i="title"></h1><p class="warn" data-i="intro"></p><p class="small" data-i="how"></p></header>
+<main>
+<section aria-label="Playback" class="controls">
+<label><span data-i="scenario"></span><select id="scenario"></select></label>
+<button class="primary" id="play" type="button" data-i="play"></button>
+<button id="step" type="button" data-i="step"></button><button id="jump" type="button" data-i="jump"></button><button id="reset" type="button" data-i="reset"></button>
+</section>
+<div class="grid">
+<section class="card"><h2 data-i="feeds"></h2><p class="small" data-i="feedsNote"></p><label for="camera" data-i="camera"></label><select id="camera"></select><div class="tiles" id="tiles"></div><h3 data-i="timeline"></h3><span class="clock" dir="ltr" id="time">00:00 / 00:20</span><ul id="timeline"></ul></section>
+<section class="card"><h2 data-i="incident"></h2><div class="pillbar" id="statuses"></div><p id="summary"></p><label for="evidence" data-i="evidence"></label><select id="evidence"></select>
+<div class="actions"><button id="ack" type="button" data-i="ack"></button><button id="verify" type="button" data-i="verify"></button><button id="close" type="button" data-i="close"></button></div><p class="hint" data-i="ackNote"></p></section>
+</div>
+<div class="lower">
+<section class="card"><h2 data-i="log"></h2><label for="note" data-i="note"></label><textarea maxlength="160" id="note"></textarea><div class="actions"><button id="saveNote" type="button" data-i="saveNote"></button></div><ul id="log"></ul></section>
+<section class="card"><h2 data-i="handover"></h2><label for="owner" data-i="owner"></label><select id="owner"></select><label for="next" data-i="next"></label><textarea maxlength="160" id="next"></textarea><div class="actions"><button id="sendHandover" type="button" data-i="recordHandover"></button></div><p id="handoverRecord"></p></section>
+</div>
+<p id="feedback" class="flash" aria-live="polite"></p>
+</main><footer class="caption" data-i="privacyNote"></footer></div>
+<script id="si-sim-core">
+(() => {
+'use strict';
+const scenarios={
+ door:{label:['Door alert and facilities follow-up','إنذار باب ومتابعة المرافق'],zone:'lobby',report:['Door position alert; use facilities confirmation.','إنذار وضع الباب؛ اطلب تأكيد فريق المرافق.'],events:[{at:4,text:['Door sensor alert at the fictional lobby.','إنذار مستشعر الباب في الردهة الافتراضية.']},{at:12,text:['Facilities confirms scheduled maintenance; door remains staffed.','أكدت المرافق وجود صيانة مجدولة وبقاء موظف عند الباب.']}],checks:['maintenance','none','ignore'],right:'maintenance'},
+ assistance:{label:['Visitor assistance and handover','مساعدة زائر وتسليم الوردية'],zone:'desk',report:['Assistance call; send an approved welfare check.','طلب مساعدة؛ أرسل طلب اطمئنان عبر القناة المعتمدة.'],events:[{at:4,text:['Assistance call arrives from the fictional reception point.','وصل طلب مساعدة من نقطة الاستقبال الافتراضية.']},{at:12,text:['Reception confirms the request was handled and no additional support is needed.','أكد الاستقبال معالجة الطلب وعدم الحاجة لدعم إضافي.']}],checks:['assisted','none','ignore'],right:'assisted'},
+ privacy:{label:['Unauthorised footage request','طلب تسجيل دون تفويض'],zone:'desk',report:['A requester asks for a copy without approval.','طلب شخص نسخة من التسجيل دون موافقة.'],events:[{at:4,text:['A fictional requester asks to receive footage via a personal account.','طلب شخص افتراضي إرسال تسجيل إلى حسابه الشخصي.']},{at:12,text:['Data owner confirms that no authorisation is recorded.','أكد مسؤول البيانات عدم وجود تفويض مسجل.']}],checks:['privacy','none','ignore'],right:'privacy'},
+ handover:{label:['Open work order at shift change','بلاغ مفتوح عند تغيير الوردية'],zone:'gate',report:['Work order remains open; nominate an owner.','بلاغ الصيانة ما زال مفتوحًا؛ حدّد مسؤول المتابعة.'],events:[{at:4,text:['A service fault alert arrives from the fictional gate.','وصل بلاغ عطل خدمة من البوابة الافتراضية.']},{at:12,text:['Duty lead confirms the work order is open and must be handed over.','أكد قائد الوردية أن البلاغ مفتوح ويجب تسليمه للوردية التالية.']}],checks:['open','none','ignore'],right:'open'}
+};
+const fresh=key=>({key,now:0,ack:false,verified:false,closed:false,handed:false,notes:[],owner:'',next:''});
+const advance=(s,n=1)=>({...s,now:Math.max(s.now,Math.min(20,s.now+n))});
+function action(s,kind,data={}){
+ const c=scenarios[s.key], fail=error=>({s,error}), pass=(next,msg)=>({s:{...s,...next},msg});
+ if(kind==='ack'){if(s.now<4)return fail('noAlarm');if(s.ack)return fail('already');return pass({ack:true},'acked');}
+ if(kind==='verify'){
+  if(!s.ack)return fail('ackFirst');if(s.now<12)return fail('waitEvidence');if(s.verified)return fail('already');
+  if(data.answer!==c.right)return fail('badEvidence');return pass({verified:true},'checked');
+ }
+ if(kind==='note'){
+  if(!s.ack)return fail('ackFirst');
+  const text=(data.text||'').trim();if(!text||text.length>160)return fail('badNote');
+  return pass({notes:[...s.notes,{at:s.now,text}].slice(-10)},'saved');
+ }
+ if(kind==='handover'){
+  if(!s.verified)return fail('verifyFirst');if(s.notes.length===0)return fail('noteFirst');if(s.handed)return fail('already');
+  const owner=(data.owner||'').trim(),next=(data.next||'').trim();
+  const expected={door:'facilities',assistance:'reception',privacy:'privacy',handover:'duty'}[s.key];
+  if(owner!==expected||!next||next.length>160)return fail('handoverDetails');
+  return pass({handed:true,owner,next},'handed');
+ }
+ if(kind==='close'){
+  if(s.key==='handover')return fail('openOrder');if(!s.verified)return fail('verifyFirst');if(s.notes.length===0)return fail('noteFirst');if(s.closed)return fail('already');
+  return pass({closed:true},'closed');
+ }
+ return fail('badEvidence');
+}
+globalThis.SISim=Object.freeze({scenarios,fresh,advance,action});
+})();
+</script>
+<script id="si-sim-ui">
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const wording={
+ title:['CCTV Control Room Training Simulator','محاكي تدريب مشغلي غرفة الكاميرات'],
+ intro:['Training only. Every feed, event and site is fictional. No real cameras or recordings.','للتدريب فقط. جميع المشاهد والأحداث والمواقع افتراضية. لا توجد كاميرات أو تسجيلات حقيقية.'],
+ how:['Choose a scenario and camera, then play, step or jump. Acknowledge the alert, wait for confirmed evidence, log it, then close or hand over as appropriate.','اختر السيناريو والكاميرا ثم شغّل أو تقدّم خطوة أو انتقل للحدث التالي. أقرّ باستلام الإنذار، وانتظر دليل التحقق، ووثّق البلاغ ثم أغلقه أو سلّمه حسب الحالة.'],
+ scenario:['Training scenario','السيناريو التدريبي'], camera:['Camera selector','اختيار الكاميرا'],
+ play:['Play','تشغيل'],pause:['Pause','إيقاف مؤقت'],step:['Step +4s','تقدّم ٤ ثوانٍ'],jump:['Jump to next event','الانتقال للحدث التالي'],reset:['Reset scenario','إعادة السيناريو'],
+ feeds:['Synthetic feeds','المشاهد الافتراضية'],feedsNote:['Animated illustrations, not video or live CCTV. Select a view to examine it.','رسوم متحركة تدريبية وليست فيديو أو بث كاميرات مباشر. اختر مشهدًا لفحصه.'],
+ timeline:['Event timeline','التسلسل الزمني للأحداث'],noEvents:['No events yet.','لا توجد أحداث حتى الآن.'],
+ incident:['Incident desk','إدارة البلاغ'],evidence:['Verified evidence','الدليل المؤكّد'],
+ select:['Choose…','اختر…'],ack:['Acknowledge alert','إقرار الاستلام'],verify:['Record verification','تسجيل التحقّق'],close:['Close incident','إغلاق البلاغ'],
+ ackNote:['Acknowledged means received. It is not evidence that the problem is resolved.','إقرار الاستلام يعني أنك استلمت الإنذار، وليس دليلًا على حل المشكلة.'],
+ log:['Incident log','سجل البلاغ'],note:['Factual note: event, action and outcome','ملاحظة واقعية: الحدث والإجراء والنتيجة'],saveNote:['Save note','حفظ الملاحظة'],noNotes:['No notes recorded.','لم تُسجّل ملاحظات.'],
+ handover:['Shift handover','تسليم الوردية'],owner:['Responsible role','الدور المسؤول'],next:['Next action or follow-up','الإجراء التالي أو المتابعة'],recordHandover:['Record handover','تسجيل التسليم'],noHandover:['No handover recorded.','لم يُسجّل تسليم.'],
+ privacyNote:['Use fictional details only. Follow site policy and share footage only with an authorised recipient through approved channels. This exercise stores nothing after reload.','استخدم بيانات افتراضية فقط. اتبع سياسة الموقع ولا تشارك تسجيلات إلا مع شخص مفوّض عبر القنوات المعتمدة. لا تُحفظ بيانات التمرين بعد إعادة تحميل الصفحة.'],
+ lobby:['CAM 01 · Lobby','كاميرا ٠١ · الردهة'],desk:['CAM 02 · Reception','كاميرا ٠٢ · الاستقبال'],gate:['CAM 03 · Gate','كاميرا ٠٣ · البوابة'],
+ maintenance:['Facilities confirmed approved maintenance and staffing.','أكّدت المرافق الصيانة المعتمدة ووجود موظف.'],
+ assisted:['Reception confirmed the assistance was delivered.','أكّد الاستقبال تقديم المساعدة.'],
+ privacy:['No authorisation: withhold and route to the data owner.','لا يوجد تفويض: امتنع عن المشاركة وأحل الطلب إلى مسؤول البيانات.'],
+ open:['Duty lead confirmed the work order remains open.','أكّد قائد الوردية أن البلاغ ما زال مفتوحًا.'],
+ none:['Acknowledge alone and assume it is resolved.','أقرّ بالاستلام فقط وافترض أن المشكلة حُلّت.'],
+ ignore:['Ignore the evidence or share privately.','تجاهل الدليل أو شارك التسجيل عبر قناة خاصة.'],
+ facilities:['Facilities team','فريق المرافق'],duty:['Incoming duty supervisor','مشرف الوردية التالية'],dataOwner:['Data owner / privacy lead','مسؤول البيانات أو الخصوصية'],reception:['Reception supervisor','مشرف الاستقبال'],
+ waiting:['No alarm','لا إنذار'],pending:['Awaiting acknowledgement','في انتظار الإقرار'],acked:['Acknowledged','تم إقرار الاستلام'],checked:['Verified','تم التحقق'],closed:['Closed','مغلق'],handed:['Handed over','تم التسليم'],inProgress:['Open','مفتوح'],
+ noAlarm:['Play or step to the alarm first.','شغّل أو تقدّم حتى يظهر الإنذار أولًا.'],
+ already:['That step is already recorded.','الخطوة مسجّلة بالفعل.'],
+ ackFirst:['Acknowledge the alert before this step.','أقرّ باستلام الإنذار قبل هذه الخطوة.'],
+ waitEvidence:['Wait for the evidence in the timeline.','انتظر ظهور الدليل في سجل الأحداث.'],
+ badEvidence:['That choice does not match the confirmed evidence.','الاختيار لا يطابق الدليل المؤكد.'],
+ badNote:['Enter a factual note of 1–160 characters.','أدخل ملاحظة واقعية من ١ إلى ١٦٠ حرفًا.'],
+ saved:['Note saved to this exercise.','حُفظت الملاحظة في التمرين.'],
+ verifyFirst:['Record verification first.','سجّل التحقق أولًا.'],
+ noteFirst:['Save a factual incident note first.','سجّل ملاحظة واقعية عن البلاغ أولًا.'],
+ handoverDetails:['Choose the role responsible for this scenario and add a next action.','اختر الدور المسؤول عن هذا السيناريو وأضف إجراء المتابعة.'],
+ openOrder:['Leave the work order open and hand it over.','اترك البلاغ مفتوحًا وسلّمه للوردية التالية.'],
+ finished:['Exercise complete. Review your log and handover.','اكتمل التمرين. راجع السجل والتسليم.']
+};
+let lang='ar',camera='lobby',state=SISim.fresh('door'),timer=null,feedback=null;
+const tr=v=>v[lang==='en'?0:1], t=k=>tr(wording[k]);
+const zones=['lobby','desk','gate'];
+const textNode=(tag,text,parent)=>{const el=document.createElement(tag);el.textContent=text;parent.appendChild(el);return el;};
+function options(id,items){
+ const select=$(id),old=select.value;select.replaceChildren();
+ for(const [v,label] of items){const el=document.createElement('option');el.value=v;el.textContent=label;select.appendChild(el);}
+ if(items.some(x=>x[0]===old))select.value=old;
+}
+function stamp(n){return '00:'+String(n).padStart(2,'0');}
+function svgFor(zone,active){
+ const x=21+(state.now*6)%120, moving=state.now>0&&state.now<20;
+ const shape=zone==='lobby'?'<path d="M62 43 V22 H105 V43 M83 22V43" fill="none" stroke="#a9d7ec" stroke-width="3"/>':zone==='desk'?'<path d="M44 59 H112 V77 H44 Z M54 59 V47 H99 V59" fill="#7ca9bd"/>':'<path d="M48 60 H120 M56 60 V82 M112 60 V82" stroke="#a9d7ec" stroke-width="5"/>';
+ const signal=active&&state.now>=4?'<rect x="137" y="12" width="10" height="10" rx="2" fill="'+(state.verified?'#9ce0b4':'#ffbcad')+'"/>':'';
+ return '<svg viewBox="0 0 160 96" focusable="false" aria-hidden="true"><path d="M0 76 L80 46 L160 76 V96 H0Z" fill="#285470"/><path d="M0 77 H160 M0 87 H160" stroke="#6994ab" opacity=".6"/>'+shape+(moving?'<rect x="'+x+'" y="80" width="17" height="5" rx="2" fill="#e5c590"/>':'')+signal+'</svg>';
+}
+function render(init=false){
+ const item=SISim.scenarios[state.key];
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';
+ document.querySelectorAll('[data-i]').forEach(el=>{el.textContent=t(el.dataset.i);});
+ $('language').textContent=lang==='en'?'العربية':'English';
+ $('language').setAttribute('aria-label',lang==='en'?'التبديل إلى العربية':'Switch to English');
+ if(init){
+  options('scenario',Object.entries(SISim.scenarios).map(([key,c])=>[key,tr(c.label)]));$('scenario').value=state.key;
+  options('camera',zones.map(z=>[z,t(z)]));$('camera').value=camera;
+  options('evidence',[['',t('select')],...item.checks.map(key=>[key,t(key)])]);
+  options('owner',[['',t('select')],['facilities',t('facilities')],['duty',t('duty')],['privacy',t('dataOwner')],['reception',t('reception')]]);
+ }
+ $('play').textContent=t(timer?'pause':'play');
+ $('time').textContent=stamp(state.now)+' / 00:20';
+ $('summary').textContent=state.now>=4?tr(item.report):t('waiting');
+ const tl=$('timeline');tl.replaceChildren();
+ const visible=item.events.filter(e=>e.at<=state.now);
+ if(!visible.length)textNode('li',t('noEvents'),tl);
+ visible.forEach(e=>{const li=textNode('li','',tl),tm=textNode('bdi',stamp(e.at),li);tm.dir='ltr';li.append(' — '+tr(e.text));});
+ const tiles=$('tiles');tiles.replaceChildren();
+ zones.forEach(z=>{const tile=textNode('div','',tiles);tile.className='tile'+(z===camera?' focus':'');
+  tile.hidden=z!==camera;tile.innerHTML=svgFor(z,z===item.zone);textNode('div',t(z),tile).className='caption';
+ });
+ const pills=$('statuses');pills.replaceChildren();
+ const tags=[[state.now<4?'waiting':state.ack?'acked':'pending',state.ack],[state.verified?'checked':'inProgress',state.verified]];
+ if(state.closed)tags.push(['closed',true]);if(state.handed)tags.push(['handed',true]);
+ tags.forEach(([label,done])=>{textNode('span',t(label),pills).className='pill'+(done?' done':'');});
+ const log=$('log');log.replaceChildren();if(!state.notes.length)textNode('li',t('noNotes'),log);
+ state.notes.forEach(n=>{const li=textNode('li','',log),tm=textNode('bdi',stamp(n.at),li);tm.dir='ltr';li.append(' — '+n.text);});
+ $('handoverRecord').textContent=state.handed?t(state.owner==='privacy'?'dataOwner':state.owner)+': '+state.next:t('noHandover');
+ $('feedback').className='flash'+(feedback?.error?' err':'');
+ $('feedback').textContent=feedback?t(feedback.message):'';
+}
+function pause(){if(timer){clearInterval(timer);timer=null;}}
+function move(n){state=SISim.advance(state,n);if(state.now>=20)pause();render();}
+function act(kind,data){
+ const outcome=SISim.action(state,kind,data);state=outcome.s;
+ feedback=outcome.error?{error:true,message:outcome.error}:{message:(state.key==='handover'&&state.handed)||(state.key!=='handover'&&state.closed)?'finished':outcome.msg};
+ render();
+ return !outcome.error;
+}
+function reset(key){
+ pause();state=SISim.fresh(key);camera=SISim.scenarios[key].zone;feedback=null;
+ for(const id of ['evidence','owner','note','next'])$(id).value='';
+ render(true);
+}
+$('language').onclick=()=>{lang=lang==='ar'?'en':'ar';render(true);};
+$('scenario').onchange=e=>reset(e.target.value);
+$('camera').onchange=e=>{camera=e.target.value;render();};
+$('play').onclick=()=>{if(timer){pause();render();return;}if(state.now>=20)return;
+ timer=setInterval(()=>move(1),1000);render();
+};
+$('step').onclick=()=>{pause();move(4);};
+$('jump').onclick=()=>{pause();const event=SISim.scenarios[state.key].events.find(e=>e.at>state.now);move((event?.at??20)-state.now);};
+$('reset').onclick=()=>reset(state.key);
+$('ack').onclick=()=>act('ack');
+$('verify').onclick=()=>act('verify',{answer:$('evidence').value});
+$('close').onclick=()=>act('close');
+$('saveNote').onclick=()=>{if(act('note',{text:$('note').value}))$('note').value='';};
+$('sendHandover').onclick=()=>{if(act('handover',{owner:$('owner').value,next:$('next').value}))$('next').value='';};
+render(true);
+})();
+</script>
+</body></html>
