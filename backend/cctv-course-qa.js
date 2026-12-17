@@ -135,7 +135,9 @@ function answerQuestion(draft,question,language){
 function registerCctvCourseQa(app,{requireAdmin,getDb,env=process.env}){
   app.post(ROUTE,requireAdmin,async(req,res)=>{
     res.set('Cache-Control','no-store');
-    if(env.SI_CCTV_COURSE_QA!=='true')return res.status(404).json({message:'CCTV staging course Q&A is not enabled'});
+    const revision=String(env.SI_CCTV_COURSE_QA_REVISION||'').trim();
+    if(env.SI_CCTV_COURSE_QA!=='true'||!/^[1-9]\d{0,15}$/.test(revision)||!Number.isSafeInteger(Number(revision)))
+      return res.status(404).json({message:'CCTV staging course Q&A is not enabled'});
     let input;
     try{input=normalizeQuestion(req.body);}
     catch{return res.status(400).json({message:'Send one course question (maximum 360 characters) and language ar or en.'});}
@@ -145,7 +147,7 @@ function registerCctvCourseQa(app,{requireAdmin,getDb,env=process.env}){
       if(hasIdentifiers(input.question)||hasSensitiveIntent(input.question) || courseOps(input.question))
         return res.json(answerQuestion(null,input.question,input.language));
       // Uses approved learner-text fields only. No providers, prompts, assessment records, telemetry, or writes.
-      return res.json(answerQuestion(await readDraft(db),input.question,input.language));
+      return res.json(answerQuestion(await readDraft(db,revision),input.question,input.language));
     }catch(error){
       if(error?.status===404)return res.status(404).json({message:'No CCTV learner draft is available in staging'});
       return res.status(503).json({message:'CCTV staging course Q&A is unavailable'});
