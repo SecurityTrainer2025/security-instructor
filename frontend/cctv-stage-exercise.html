@@ -6,7 +6,7 @@
 </style>
 <main>
 <header><p>SECURITY INSTRUCTOR · STAGING PRACTICE / تدريب على بيئة الاختبار</p><h1>Unit 1: Shift handover and authority <span lang="ar" dir="rtl">الوحدة الأولى: استلام الوردية والصلاحيات</span></h1>
-<div class="bi"><p>Practise your first shift handover in three short situations. No account, email or real footage is needed. This is not the final assessment and does not issue a certificate.</p><p lang="ar" dir="rtl">جرّب استلام الوردية في ٣ مواقف قصيرة. لا تحتاج حسابًا أو بريدًا أو تسجيلات حقيقية. ده تمرين، مش الاختبار النهائي، ولا تصدر عنه شهادة.</p></div></header>
+<div class="bi"><p>Practise your first shift handover in five short situations. No account, email or real footage is needed. This is not the final assessment and does not issue a certificate.</p><p lang="ar" dir="rtl">جرّب استلام الوردية في ٥ مواقف قصيرة. لا تحتاج حسابًا أو بريدًا أو تسجيلات حقيقية. ده تمرين، مش الاختبار النهائي، ولا تصدر عنه شهادة.</p></div></header>
 <section><h2>Before you accept the shift <span lang="ar" dir="rtl">قبل استلام الوردية</span></h2>
 <div class="bi guide"><div><p><strong>1. Check:</strong> Compare open reports and outstanding faults with the handover log. Confirm which systems are working.</p><p><strong>2. Confirm:</strong> Repeat who owns each open action and the follow-up time. Ask when anything is unclear.</p><p><strong>3. Record:</strong> Write down the time, reference, next action and owner. Refer decisions outside your authority to the responsible supervisor.</p></div>
 <div lang="ar" dir="rtl"><p><strong>١. افحص:</strong> راجع البلاغات المفتوحة والأعطال القائمة في سجل الوردية، واتأكد من حالة الأنظمة.</p><p><strong>٢. أكّد:</strong> أعد ذكر المسؤول عن كل متابعة والموعد المحدد لها. اسأل لو فيه معلومة مش واضحة.</p><p><strong>٣. وثّق:</strong> سجّل الوقت والمرجع والإجراء القادم والمسؤول عنه. أحِل أي قرار خارج صلاحيتك إلى المشرف المختص.</p></div></div></section>
@@ -20,6 +20,12 @@
 <fieldset><legend>3. Authority / الصلاحيات</legend><div class="bi"><p>A colleague asks for footage. You have no authorization reference for the request.</p><p lang="ar" dir="rtl">زميل طلب تسجيل، ومفيش مرجع موافقة على الطلب.</p></div>
 <label><input name="q3" type="radio" value="a" required> Send a clip now and ask for approval later.<span lang="ar" dir="rtl">ابعت التسجيل دلوقتي واطلب الموافقة بعدين.</span></label>
 <label><input name="q3" type="radio" value="b"> Refer the request to the authorized role and log it without releasing footage.<span lang="ar" dir="rtl">حوّل الطلب للمسؤول المخوّل وسجّله من غير ما تسلّم التسجيل.</span></label></fieldset>
+<fieldset><legend>4. Handover record / سجل تسليم الوردية</legend><div class="bi"><p>The supervisor has assigned a follow-up on training fault F-052. You need to make sure the next operator can continue the task.</p><p lang="ar" dir="rtl">المشرف حدّد متابعة للعطل التدريبي F-052. المطلوب إن المشغّل اللي بعدك يقدر يكمل المتابعة.</p></div>
+<label><input name="q4" type="radio" value="a" required> Record the fault reference, what remains open, the responsible person, and the follow-up time.<span lang="ar" dir="rtl">سجّل مرجع العطل، والإجراء المتبقي، واسم المسؤول، وميعاد المتابعة.</span></label>
+<label><input name="q4" type="radio" value="b"> Write “fault under review” without a reference or follow-up time.<span lang="ar" dir="rtl">اكتب «العطل قيد المراجعة» من غير مرجع أو ميعاد متابعة.</span></label></fieldset>
+<fieldset><legend>5. Conflicting updates / تحديثات متعارضة</legend><div class="bi"><p>The outgoing operator says a training report is closed, but the log still shows it as open and there is no closure confirmation.</p><p lang="ar" dir="rtl">المشغّل السابق قال إن البلاغ التدريبي اتقفل، لكن السجل لسه بيظهره مفتوح ومفيش تأكيد للإغلاق.</p></div>
+<label><input name="q5" type="radio" value="a" required> Close the record based on the verbal update alone.<span lang="ar" dir="rtl">اقفل السجل بناءً على الكلام الشفهي بس.</span></label>
+<label><input name="q5" type="radio" value="b"> Record the discrepancy and ask the authorized person to confirm the status before closing it.<span lang="ar" dir="rtl">سجّل الاختلاف واطلب من المسؤول المخوّل تأكيد الحالة قبل الإغلاق.</span></label></fieldset>
 <button type="submit">Check my answers / راجع إجاباتي</button><button type="reset">Reset / ابدأ من جديد</button>
 <div id="result" class="reply" role="status" tabindex="-1"></div></form>
 <footer><p><a href="index.html#courses">Back to staging courses / العودة لدورات الاختبار</a></p></footer>
@@ -27,11 +33,13 @@
 <script>
 const practice=document.getElementById('practice');
 const result=document.getElementById('result');
-const correct=['b','a','b'];
+const correct=['b','a','b','a','b'];
 const reasons=[
 ['A complete handover names the next owner and the follow-up time.','لازم تسليم الوردية يحدد مين هيتابع وإمتى.'],
 ['A visible image alone does not confirm a live feed. Record the limitation and follow the approved checks.','ظهور الصورة مش دليل كافي على البث الحي. سجّل الملاحظة واتبع خطوات التحقق المعتمدة.'],
-['Do not share footage without authorization. Log the request and refer it to the approved role.','لا تشارك تسجيلًا من غير موافقة. وثّق الطلب وحوّله للمسؤول المخوّل.']
+['Do not share footage without authorization. Log the request and refer it to the approved role.','لا تشارك تسجيلًا من غير موافقة. وثّق الطلب وحوّله للمسؤول المخوّل.'],
+['An actionable record tells the next operator what to follow up, who owns it and when.','السجل الواضح بيبيّن إيه اللي لسه محتاج متابعة، ومين المسؤول، وإمتى يتابع.'],
+['Record the disagreement and keep the report open until its status is confirmed.','وثّق الاختلاف وسيب البلاغ مفتوح لحد ما المسؤول يؤكد حالته.']
 ];
 practice.addEventListener('submit',event=>{
 event.preventDefault();const attempts=new FormData(practice);let score=0;result.replaceChildren();
@@ -42,7 +50,7 @@ const pass=attempts.get('q'+(i+1))===answer;if(pass)score++;
 const li=document.createElement('li');li.textContent=(pass?'Correct. ':'Review this one. ')+reasons[i][0];
 const ar=document.createElement('p');ar.lang='ar';ar.dir='rtl';ar.textContent=(pass?'صحيح. ':'راجع السؤال ده. ')+reasons[i][1];li.append(ar);list.append(li);
 }
-heading.textContent=score+' / 3 · Practice result / نتيجة التدريب';result.append(list);result.focus();
+heading.textContent=score+' / '+correct.length+' · Practice result / نتيجة التدريب';result.append(list);result.focus();
 });
 practice.addEventListener('reset',()=>result.replaceChildren());
 </script></html>
