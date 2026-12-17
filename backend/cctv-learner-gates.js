@@ -46,7 +46,8 @@ async function readLearnerProgress(db,enrollment){
   if(enrollment?.courseId!==CODE||enrollment?.cctvTrack!==TRACK)return assessLearnerProgress(enrollment,[]);
   const rows=await db.collection('cctvlearnercheckresults').find({
     courseId:CODE,enrollmentId:enrollment.enrollmentId,traineeId:enrollment.traineeId,policy:POLICY
-  }).limit(MAX_ROWS+1).toArray();
+  },{projection:{_id:0,courseId:1,enrollmentId:1,traineeId:1,policy:1,component:1,unitId:1,attempt:1,source:1,
+    recordedAt:1,questionCount:1,correctCount:1,score:1,criticalFailures:1,submissionComplete:1}}).limit(MAX_ROWS+1).toArray();
   // Only aggregate milestones escape this module. No answers, keys or feedback content are read or returned.
   return assessLearnerProgress(enrollment,rows);
 }
