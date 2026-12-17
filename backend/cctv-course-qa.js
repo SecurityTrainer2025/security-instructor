@@ -86,7 +86,7 @@ function normalizeQuestion(body){
     !Object.keys(body).every(k=>k==='language'||k==='question')||
     typeof body.question!=='string'||body.question.length>MAX_QUERY)throw new QuestionError();
   const question=body.question.normalize('NFKC').replace(/\s+/g,' ').trim();
-  if(question.length<3||question.length>MAX_QUERY||/[\x00-\x1F\x7F]/.test(question))throw new QuestionError();
+  if([...question].length<2||question.length>MAX_QUERY||/[\x00-\x1F\x7F]/.test(question))throw new QuestionError();
   let language;try{language=cleanLanguage(body.language);}catch{throw new QuestionError();}
   return {language,question};
 }
