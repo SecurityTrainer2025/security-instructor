@@ -1,5 +1,7 @@
 'use strict';
 
+const learnerGates=require('./cctv-learner-gates');
+
 const CCTV_CODE='CRS-CCTV-001';
 const CCTV_SLUG='cctv-security-control-room-operations';
 const STAGING_FRONTEND='https://si-staging-ui.onrender.com';
@@ -94,9 +96,10 @@ async function hasQaPass(db,enrollment,course,email,env=process.env){
     result.score<=100&&result.criticalFailures===0);
 }
 async function canCompleteQa(db,enrollment,env=process.env){
-  if(!stagingReady(db,env))return false;
+  if(!stagingReady(db,env)||env.SI_CCTV_LEARNER_QA!=='true'||enrollment?.cctvTrack!==learnerGates.TRACK)return false;
   const [course,trainee]=await Promise.all([loadQaCourse(db,env),
     db.collection('trainees').findOne({traineeId:enrollment.traineeId},{projection:{email:1}})]);
-  return hasQaPass(db,enrollment,course,trainee?.email,env);
+  if(!canRegister(db,course,trainee?.email,env))return false;
+  return (await learnerGates.readLearnerProgress(db,enrollment)).eligible;
 }
 module.exports={CCTV_CODE,CCTV_SLUG,STAGING_FRONTEND,COURSE,isCctv,stagingReady,isQaCourse,canRegister,seedStagingCctv,loadQaCourse,qaAssessmentFields,hasQaPass,canCompleteQa};

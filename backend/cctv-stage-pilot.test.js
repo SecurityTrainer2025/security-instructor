@@ -66,7 +66,7 @@ test('passed theory cannot replace practical and caller cannot declare a pass',(
   assert.throws(()=>p.qaAssessmentFields({component:'practical'},90),/critical/);
   assert.throws(()=>p.qaAssessmentFields({component:'not-allowed'},90),/theory or practical/);
 });
-test('completion requires matching course, enrollment, trainee, and both most recent components',async()=>{
+test('legacy synthetic assessment precheck requires matching course, enrollment, trainee, and both most recent components',async()=>{
   for(const results of [
     [passes[0]],
     [passes[0],entered('practical',80,1)],
@@ -78,10 +78,10 @@ test('completion requires matching course, enrollment, trainee, and both most re
     [...passes,entered('practical',70,0,{attempt:2})]
   ]){
     const {db}=fixture({course:p.COURSE,results});
-    assert.equal(await p.canCompleteQa(db,enrollment,env),false);
+    assert.equal(await p.hasQaPass(db,enrollment,p.COURSE,env.SI_QA_TEST_EMAIL,env),false);
   }
   const {db}=fixture({course:p.COURSE,results:passes});
-  assert.equal(await p.canCompleteQa(db,enrollment,env),true);
-  assert.equal(await p.canCompleteQa(db,{...enrollment,status:'cancelled'},env),false);
-  assert.equal(await p.canCompleteQa(db,enrollment,{...env,SI_DEPLOYMENT_ENV:'production'}),false);
+  assert.equal(await p.hasQaPass(db,enrollment,p.COURSE,env.SI_QA_TEST_EMAIL,env),true);
+  assert.equal(await p.hasQaPass(db,{...enrollment,status:'cancelled'},p.COURSE,env.SI_QA_TEST_EMAIL,env),false);
+  assert.equal(await p.hasQaPass(db,enrollment,p.COURSE,env.SI_QA_TEST_EMAIL,{...env,SI_DEPLOYMENT_ENV:'production'}),false);
 });

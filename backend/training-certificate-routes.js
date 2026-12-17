@@ -120,7 +120,7 @@ const STAGING_TRAFFIC_FRONTEND='https://si-staging-ui.onrender.com';
 const isDedicatedTrafficCertificate=cert=>cert.courseId===TRAFFIC_CERT_CODE&&
   (cert.trafficSelfStudy===true||process.env.SI_DEPLOYMENT_ENV==='staging');
 const trafficCertificateBase=()=>trafficDatabaseMode()==='staging'?STAGING_TRAFFIC_FRONTEND:PRODUCTION_FRONTEND;
-const privateCctv=(certificate)=>cctvPilot.isCctv(certificate?.courseId)&&!cctvPilot.stagingReady(mongoose.connection.db);
+const privateCctv=(certificate)=>cctvPilot.isCctv(certificate?.courseId)&&(!cctvPilot.stagingReady(mongoose.connection.db)||process.env.SI_CCTV_LEARNER_QA!=='true');
 const cctvLink=(file,id)=>cctvPilot.STAGING_FRONTEND+'/'+file+'?stagingCctv=1&id='+encodeURIComponent(id);
 const verifyLink=(id,dedicated,courseId)=>cctvPilot.isCctv(courseId)
  ? cctvLink('verify.html',id)
@@ -152,8 +152,8 @@ async function issueForEnrollment(enrollmentId){
   if(!t.email)throw new Error('Trainee email is missing');
   const isCctv=cctvPilot.isCctv(e.courseId);
   const cctvCourse=isCctv?await cctvPilot.loadQaCourse(mongoose.connection.db):null;
-  if(isCctv&&!await cctvPilot.hasQaPass(mongoose.connection.db,e,cctvCourse,t.email)){
-    throw new Error('CCTV certificates require a verified staging assessment pass');
+  if(isCctv&&!await cctvPilot.canCompleteQa(mongoose.connection.db,e)){
+    throw new Error('CCTV certificates require the verified lesson, final, practical and feedback gates');
   }
   const existing=await Certificate.findOne({enrollmentId}).lean();
   if(existing)return existing;
