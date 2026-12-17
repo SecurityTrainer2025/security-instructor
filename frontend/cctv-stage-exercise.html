@@ -4,10 +4,12 @@
 <style>
 :root{--navy:#0b1f33;--gold:#c8a96b;--pale:#f2f5f8;--text:#13283d;--border:#d4dfe8}*{box-sizing:border-box}body{margin:0;background:var(--pale);font:16px/1.65 system-ui,"Segoe UI",Tahoma,sans-serif;color:var(--text)}main{max-width:940px;margin:auto;padding:24px}header,section,fieldset{border:1px solid var(--border);border-radius:14px;padding:22px;margin:0 0 16px;background:white}header{background:var(--navy);border-top:5px solid var(--gold);color:white}header p:first-child{color:#f1d8a1;margin-top:0}h1,h2,h3{line-height:1.35;margin-top:0}h1 span,h2 span{display:block}.bi{display:grid;grid-template-columns:1fr 1fr;gap:20px}.bi p{margin:.5rem 0}.guide{border-inline-start:4px solid var(--gold);padding-inline-start:12px}legend{font-weight:700;padding:0 7px}label{display:block;border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin:9px 0;cursor:pointer}label:focus-within{outline:2px solid var(--navy)}label span[lang=ar]{display:block;margin-inline-start:22px}button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:10px 16px;background:var(--gold);color:var(--navy);cursor:pointer}button[type=reset]{background:#e3eaf1;margin-inline-start:6px}.reply{background:#edf4f9;padding:.6rem 1rem;border-radius:8px}.reply:empty{display:none}a{color:#124675}footer{color:#4a6074}@media(max-width:650px){main{padding:11px}header,section,fieldset{padding:15px}.bi{grid-template-columns:1fr;gap:8px}}
 
-.si-helper{position:fixed;z-index:10;right:16px;bottom:16px;width:min(365px,calc(100% - 32px));max-height:min(580px,72vh);overflow:auto;background:#fff;border:1px solid #b9c9db;border-top:4px solid var(--gold);border-radius:14px;box-shadow:0 10px 30px #0b1f3333;margin:0;padding:0}
-.si-helper:not([open]){width:max-content;max-width:calc(100% - 32px)}
+.si-helper{position:static;scroll-margin-top:24px;background:#fff;border:1px solid #b9c9db;border-top:4px solid var(--gold);border-radius:14px;overflow:hidden;margin:0 0 16px;padding:0}
+.si-launch{position:fixed;z-index:10;right:16px;bottom:16px;bottom:max(16px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 32px);background:var(--navy);color:#fff;border:2px solid var(--gold);border-radius:999px;box-shadow:0 4px 14px #0b1f3333;font-size:.9rem;padding:6px 13px}
+.si-launch[aria-expanded=true]{display:none}
+main{padding-bottom:76px}
 .si-helper summary{padding:11px 16px;color:#fff;background:var(--navy);font-weight:700;cursor:pointer}
-.si-helper summary:focus-visible,.si-helper button:focus-visible,.si-helper select:focus-visible{outline:3px solid #3272a1;outline-offset:2px}
+.si-launch:focus-visible,.si-helper summary:focus-visible,.si-helper button:focus-visible,.si-helper select:focus-visible{outline:3px solid #3272a1;outline-offset:2px}
 .si-helper .si-body{padding:13px 15px}.si-helper .si-body>p{margin:0 0 8px}.si-helper .si-caption{font-size:.83rem;color:#4a6074}
 .si-helper label{margin:5px 0;border:0;padding:0;cursor:auto}.si-helper select{display:block;width:100%;font:inherit;margin:4px 0 9px;padding:5px}
 .si-helper .si-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.si-helper button{font-size:.88rem;padding:6px 4px}
@@ -20,6 +22,25 @@
 <section><h2>Before you accept the shift <span lang="ar" dir="rtl">قبل استلام الوردية</span></h2>
 <div class="bi guide"><div><p><strong>1. Check:</strong> Compare open reports and outstanding faults with the handover log. Confirm which systems are working.</p><p><strong>2. Confirm:</strong> Repeat who owns each open action and the follow-up time. Ask when anything is unclear.</p><p><strong>3. Record:</strong> Write down the time, reference, next action and owner. Refer decisions outside your authority to the responsible supervisor.</p></div>
 <div lang="ar" dir="rtl"><p><strong>١. افحص:</strong> راجع البلاغات المفتوحة والأعطال القائمة في سجل الوردية، واتأكد من حالة الأنظمة.</p><p><strong>٢. أكّد:</strong> أعد ذكر المسؤول عن كل متابعة والموعد المحدد لها. اسأل لو فيه معلومة مش واضحة.</p><p><strong>٣. وثّق:</strong> سجّل الوقت والمرجع والإجراء القادم والمسؤول عنه. أحِل أي قرار خارج صلاحيتك إلى المشرف المختص.</p></div></div></section>
+<details class="si-helper" id="siLessonHelper">
+ <summary>Ask SI / اسأل SI</summary>
+ <div class="si-body">
+  <p>Study helper <span lang="ar" dir="rtl">مساعد شرح الدرس</span></p>
+  <p class="si-caption"><span lang="ar" dir="rtl">نسخة تجريبية بإجابات مُراجعة، وليست دردشة ذكاء اصطناعي توليدي.</span><br>Trial version with reviewed explanations, not a generative chat.</p>
+  <label for="siStudyTopic">Choose a topic / <span lang="ar" dir="rtl">اختار الموضوع</span></label>
+  <select id="siStudyTopic">
+    <option value="check">Check before accepting / الفحص قبل الاستلام</option>
+    <option value="confirm">Confirm follow-up / تأكيد المتابعة</option>
+    <option value="record">Record and refer / التوثيق والإحالة</option>
+  </select>
+  <div class="si-actions" aria-label="Study options / خيارات الشرح">
+   <button type="button" data-si-mode="simplify">Simplify<br><span lang="ar">بسّط</span></button>
+   <button type="button" data-si-mode="example">Example<br><span lang="ar">مثال</span></button>
+   <button type="button" data-si-mode="term">Term<br><span lang="ar">مصطلح</span></button>
+  </div>
+  <div id="siStudyResponse" class="si-response" role="status" aria-live="polite" hidden></div>
+ </div>
+</details>
 <form id="practice">
 <fieldset><legend>1. Open report / بلاغ مفتوح</legend><div class="bi"><p>At handover, report T-031 is still open. The outgoing operator tells you that a colleague is following it up but does not say when.</p><p lang="ar" dir="rtl">عند الاستلام، البلاغ التدريبي T-031 لسه مفتوح. المشغّل السابق قال إن زميل بيتابعه، بس ما حدّدش ميعاد المتابعة.</p></div>
 <label><input name="q1" type="radio" value="a" required> Record the reference only.<span lang="ar" dir="rtl">سجّل رقم البلاغ فقط.</span></label>
@@ -41,25 +62,7 @@
 <footer><p><a href="index.html#courses">Back to staging courses / العودة لدورات الاختبار</a></p></footer>
 </main>
 
-<details class="si-helper" id="siLessonHelper">
- <summary>Ask SI / اسأل SI</summary>
- <div class="si-body">
-  <p>Study helper <span lang="ar" dir="rtl">مساعد شرح الدرس</span></p>
-  <p class="si-caption"><span lang="ar" dir="rtl">نسخة تجريبية بإجابات مُراجعة، وليست دردشة ذكاء اصطناعي توليدي.</span><br>Trial version with reviewed explanations, not a generative chat.</p>
-  <label for="siStudyTopic">Choose a topic / <span lang="ar" dir="rtl">اختار الموضوع</span></label>
-  <select id="siStudyTopic">
-    <option value="check">Check before accepting / الفحص قبل الاستلام</option>
-    <option value="confirm">Confirm follow-up / تأكيد المتابعة</option>
-    <option value="record">Record and refer / التوثيق والإحالة</option>
-  </select>
-  <div class="si-actions" aria-label="Study options / خيارات الشرح">
-   <button type="button" data-si-mode="simplify">Simplify<br><span lang="ar">بسّط</span></button>
-   <button type="button" data-si-mode="example">Example<br><span lang="ar">مثال</span></button>
-   <button type="button" data-si-mode="term">Term<br><span lang="ar">مصطلح</span></button>
-  </div>
-  <div id="siStudyResponse" class="si-response" role="status" aria-live="polite" hidden></div>
- </div>
-</details>
+<button class="si-launch" id="siLessonLauncher" type="button" aria-controls="siLessonHelper" aria-expanded="false">Ask SI / <span lang="ar" dir="rtl">اسأل SI</span></button>
 <script>
 const practice=document.getElementById('practice');
 const result=document.getElementById('result');
@@ -85,7 +88,18 @@ heading.textContent=score+' / '+correct.length+' · Practice result / نتيجة
 practice.addEventListener('reset',()=>result.replaceChildren());
 
 const siText={"check":{"ref":["1. Check","١. الفحص"],"simplify":["Before taking over, compare what the last shift told you with the written log. Find out what is working and what is still open.","قبل ما تستلم، قارن كلام الوردية السابقة بالمكتوب في السجل. اتأكد إيه اللي شغّال وإيه اللي لسه مفتوح."],"example":["The last shift says a monitor was replaced. Find the entry in the log and ask whether the replacement was tested.","الوردية السابقة قالت إن شاشة اتبدّلت. دور على القيد في السجل واسأل هل اتجرّبت بعد التبديل."],"term":["Operating status: the condition of a system or device when you check it, such as working, out of service, or not yet verified.","Operating status يعني الحالة التشغيلية وقت الفحص: الجهاز شغّال، خارج الخدمة، أو لسه ما اتأكدناش من حالته."]},"confirm":{"ref":["2. Confirm","٢. تأكيد المتابعة"],"simplify":["Repeat three things back: what should happen next, who will do it, and when. If any part is missing, ask before you accept the handover.","أعد ذكر تلات حاجات: الإجراء الجاي، مين هيعمله، وإمتى. لو أي نقطة ناقصة، اسأل قبل ما تستلم."],"example":["A maintenance team plans to check a training display. Repeat: ‘Maintenance will check the display by 10:30. We’ll review the status at 10:45.’","فريق الصيانة هيشوف شاشة التدريب. قول للتأكيد: «الصيانة هتفحص الشاشة قبل ١٠:٣٠، وهنراجع الحالة الساعة ١٠:٤٥»."],"term":["Read-back: repeating a message to the person who gave it so they can confirm you understood it correctly.","Read-back يعني تعيد المهم من الرسالة للي قالها عشان يأكّد إنك فهمتها صح."]},"record":{"ref":["3. Record","٣. التوثيق"],"simplify":["Leave a clear record the next shift can use. If an action needs someone else’s approval, record the request and send it to that person.","سيب سجل واضح الوردية اللي بعدك تقدر تشتغل منه. لو الإجراء محتاج موافقة من حد تاني، وثّق الطلب وحوّله للمسؤول."],"example":["A department asks to change where a training monitor is installed. Record the request and refer it to the person authorized to approve the change.","قسم طلب يغيّر مكان شاشة تدريب. سجّل الطلب وحوّله للشخص المخوّل يوافق على التغيير."],"term":["Authorized role: the person or position officially allowed to approve or perform a particular action.","Authorized role يعني الشخص أو الوظيفة اللي عندها صلاحية رسمية للموافقة على إجراء معيّن أو تنفيذه."]}};
-const siHelper=document.getElementById('siLessonHelper'),siTopic=document.getElementById('siStudyTopic'),siResponse=document.getElementById('siStudyResponse');
+const siHelper=document.getElementById('siLessonHelper'),siLauncher=document.getElementById('siLessonLauncher'),siSummary=siHelper.querySelector('summary');
+siLauncher.addEventListener('click',()=>{
+ siHelper.open=true;siLauncher.setAttribute('aria-expanded','true');
+ siSummary.focus({preventScroll:true});siHelper.scrollIntoView({block:'nearest'});
+});
+siHelper.addEventListener('toggle',()=>{siLauncher.setAttribute('aria-expanded',String(siHelper.open));});
+siHelper.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&siHelper.open){
+  event.preventDefault();siHelper.open=false;siLauncher.setAttribute('aria-expanded','false');siLauncher.focus({preventScroll:true});
+ }
+});
+const siTopic=document.getElementById('siStudyTopic'),siResponse=document.getElementById('siStudyResponse');
 siHelper.querySelectorAll('[data-si-mode]').forEach(button=>button.addEventListener('click',()=>{
  const topic=siText[siTopic.value],pair=topic?.[button.dataset.siMode];if(!pair)return;
  siResponse.replaceChildren();
