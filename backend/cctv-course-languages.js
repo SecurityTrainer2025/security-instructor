@@ -67,8 +67,9 @@ function responseMeta(detected,requested){
 }
 function routeQuestion(question,requested){
   const a=normalizedArabic(question), l=normalizedLatin(question);
-  if(TRANSLATED_RESTRICTIONS.some(rule=>rule.test(l))){
-    const language=Object.keys(BRIDGES).find(key=>[...l.matchAll(LATIN_CUES[key])].length>0)||'und';
+  const refusal=TRANSLATED_RESTRICTIONS.findIndex(rule=>rule.test(l));
+  if(refusal>=0){
+    const language=['fr','es','de'][refusal];
     return {...responseMeta(language,requested),intent:'restricted'};
   }
   if(/\p{Script=Arabic}/u.test(question)&&!AR_NONARABIC.test(a)&&(AR_CUE.test(a)||AR_VARIANTS.some(([p])=>p.test(a)))){
