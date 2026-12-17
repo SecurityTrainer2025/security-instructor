@@ -11,7 +11,7 @@ const BRIDGES={
     /\b(panne|continuite|coupure)\b/, /\b(simulation|exercice integre)\b/
   ],
   es:[
-    /\b(relevo|entrega de turno|cambio de turno|limites de autoridad)\b/, /\b(vista en vivo|imagen en directo|pantallas de control)\b/,
+    /\b(relevo|entrega de turno|entrega el turno|cambio de turno|recibir el turno|limites de autoridad)\b/, /\b(vista en vivo|imagen en directo|pantallas de control)\b/,
     /\b(observacion|monitoreo)\b/, /\b(reproduccion|grabacion|marca de tiempo)\b/, /\b(incidente|informe|comunicacion)\b/,
     /\b(alarma|escalamiento|escalada)\b/, /\b(emergencia|evacuacion)\b/, /\b(privacidad|evidencia digital|proteccion de datos)\b/,
     /\b(falla|averia|continuidad)\b/, /\b(simulacion|turno integrado)\b/
@@ -71,7 +71,7 @@ function routeQuestion(question,requested){
     const language=Object.keys(BRIDGES).find(key=>[...l.matchAll(LATIN_CUES[key])].length>0)||'und';
     return {...responseMeta(language,requested),intent:'restricted'};
   }
-  if(/\p{Script=Arabic}/u.test(question)&&!AR_NONARABIC.test(a)&&(AR_CUE.test(a)||a.split(' ').some(w=>w.length>3&&AR_VARIANTS.some(([p])=>p.test(a))))){
+  if(/\p{Script=Arabic}/u.test(question)&&!AR_NONARABIC.test(a)&&(AR_CUE.test(a)||AR_VARIANTS.some(([p])=>p.test(a)))){
     const cues=AR_VARIANTS.filter(([rule])=>rule.test(a)).map(([,hint])=>hint);
     return {...responseMeta('ar',requested),intent:'retrieve',queryLanguage:'ar',lookup:question+(cues.length?' '+cues.join(' '):'')};
   }
