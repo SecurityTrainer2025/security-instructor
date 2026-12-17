@@ -2,6 +2,7 @@ const {canSendMailTo,approvedTestEmail}=require('./staging-mail.js');
 const cctvPilot=require('./cctv-stage-pilot');
 const {registerCctvDraftRoutes}=require('./cctv-content-drafts');
 const {registerCctvUnit1Assistant}=require('./cctv-unit1-assistant');
+const {registerCctvCourseQa}=require('./cctv-course-qa');
 const express=require('express');
 const mongoose=require('mongoose');
 const cors=require('cors');
@@ -121,6 +122,7 @@ if(dynamic?.code===cctvPilot.CCTV_CODE&&fields.registrationType!=='individual'){
 app.post('/api/course-registration',(req,res)=>registerCourse(req,res));
 registerCctvDraftRoutes(app,{requireAdmin,getDb:()=>mongoose.connection.db});
 registerCctvUnit1Assistant(app,{requireAdmin,getDb:()=>mongoose.connection.db});
+registerCctvCourseQa(app,{requireAdmin,getDb:()=>mongoose.connection.db});
 app.post('/api/admin/cctv-qa-registration',requireAdmin,(req,res)=>{
   if(!cctvPilot.stagingReady(mongoose.connection.db))return res.status(409).json({message:'CCTV QA registration is not enabled'});
   req.body={courseSlug:cctvPilot.CCTV_SLUG,arabicFirstName:'تجربة',arabicMiddleName:'كاميرات',arabicLastName:'اختبارية',
