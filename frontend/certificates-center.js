@@ -5,6 +5,13 @@
   function certificateRoute(c,verify){
     const id=encodeURIComponent(c.certificateId);
     const dedicated=c.courseId==='CRS-TRAFFIC-001'&&(c.trafficSelfStudy===true||new URL(API,location.href).hostname==='si-avs-staging-test.onrender.com');
+    if(c.courseId==='CRS-CCTV-001'&&new URL(API,location.href).hostname==='si-avs-staging-test.onrender.com'){
+      const url=new URL(verify?'verify.html':'certificate.html','https://si-staging-ui.onrender.com/');
+      url.searchParams.set('stagingCctv','1');
+      if(verify)url.searchParams.set('type','certificate');
+      url.searchParams.set('id',c.certificateId);
+      return url.href;
+    }
     if(dedicated)return '../traffic-'+(verify?'verify':'certificate')+'.html?id='+id;
     return verify?'../verify.html?type=certificate&id='+id:'../certificate.html?id='+id;
   }
