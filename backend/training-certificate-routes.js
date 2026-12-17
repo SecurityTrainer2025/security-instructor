@@ -120,7 +120,7 @@ const STAGING_TRAFFIC_FRONTEND='https://si-staging-ui.onrender.com';
 const isDedicatedTrafficCertificate=cert=>cert.courseId===TRAFFIC_CERT_CODE&&
   (cert.trafficSelfStudy===true||process.env.SI_DEPLOYMENT_ENV==='staging');
 const trafficCertificateBase=()=>trafficDatabaseMode()==='staging'?STAGING_TRAFFIC_FRONTEND:PRODUCTION_FRONTEND;
-const privateCctv=(certificate)=>cctvPilot.isCctv(certificate?.courseId)&&!cctvPilot.stagingReady(mongoose.connection.db);
+const privateCctv=(certificate)=>cctvPilot.isCctv(certificate?.courseId)&&(!cctvPilot.stagingReady(mongoose.connection.db)||process.env.SI_CCTV_LEARNER_QA!=='true');
 const cctvLink=(file,id)=>cctvPilot.STAGING_FRONTEND+'/'+file+'?stagingCctv=1&id='+encodeURIComponent(id);
 const verifyLink=(id,dedicated,courseId)=>cctvPilot.isCctv(courseId)
  ? cctvLink('verify.html',id)
