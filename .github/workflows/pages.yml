@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Verify certificate routes before publishing
+        run: node scripts/verify_certificate_routes.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
