@@ -141,6 +141,12 @@ function registerCctvStageBank(app,{requireAdmin,getDb,env=process.env,now=Date.
       return res.status(503).json({message:'CCTV assessment QA is unavailable'});
     }
   }
+  app.get(ROUTE+'/readiness',requireAdmin,(req,res)=>guarded(req,res,async(db,version)=>{
+    const record=await bankRecord(db,version,true);
+    if(!record||record.qaApproved!==true||record.version!==version)return res.status(404).json({message:'No approved private staging bank is available'});
+    normalizeBank(record.packet,version);
+    return res.json({ready:true,version,units:10,lessonItems:50,finalItems:30,public:false});
+  }));
   app.post(ROUTE,requireAdmin,(req,res)=>guarded(req,res,async(db,version,owner)=>{
     const selection=normalizeSelection(req.body),t=now();
     expire(t);
