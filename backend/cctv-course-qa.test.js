@@ -114,3 +114,74 @@ test('restricted queries do not even load the draft; authorized read is no-store
   assert.deepEqual(h.seen,['trainingcourses','trainingcourses','cctvcoursedraftrevisions']);
   const missing=harness({stored:null});assert.equal((await missing.call()).code,404);
 });
+
+test('detects tested Egyptian, Gulf, Levantine and Maghrebi phrasing',async()=>{
+  for(const [q,id] of [
+    ['إزاي أسلّم الشيفت؟','cctv-u01'],
+    ['وش أكتب في بلاغ الحادث؟','cctv-u05'],
+    ['شو أعمل إذا وقفت الكاميرا؟','cctv-u09'],
+    ['واش نقدر نبدل الشيفت؟','cctv-u01']
+  ]){
+    const out=await harness().call(q,'auto');
+    assert.equal(out.code,200,q);
+    assert.equal(out.body.detectedLanguage,'ar',q);
+    assert.equal(out.body.language,'ar',q);
+    assert.equal(out.body.sourceLanguage,'ar',q);
+    assert.ok(out.body.references.some(r=>r.unitId===id),q);
+  }
+});
+test('detects representative French, Spanish and German questions with labelled English source fallback',async()=>{
+  for(const [lang,q,id] of [
+    ['fr','Comment faire la relève de poste et gérer un horodatage ?','cctv-u01'],
+    ['es','¿Cómo se entrega el turno?','cctv-u01'],
+    ['de','Was mache ich bei einem Alarm?','cctv-u06']
+  ]){
+    const out=await harness().call(q,'auto');
+    assert.equal(out.body.detectedLanguage,lang,q);assert.equal(out.body.language,lang,q);
+    assert.equal(out.body.sourceLanguage,'en',q);assert.ok(out.body.sourceLanguageNote,q);
+    assert.ok(out.body.references.some(r=>r.unitId===id),q);
+  }
+});
+test('explicit response locale is independent of topic language and missing locale defaults to auto',async()=>{
+  assert.equal(normalizeQuestion({question:'A valid question'}).language,'auto');
+  for(const [q,lang,detect,response,source,unit] of [
+    ['إزاي أسلّم الشيفت؟','en-GB','ar','en','en','cctv-u01'],
+    ['Explain the shift handover','ar-EG','en','ar','ar','cctv-u01'],
+    ['Comment faire la relève de poste ?','ar','fr','ar','ar','cctv-u01'],
+    ['¿Cómo se entrega el turno?','de','es','de','en','cctv-u01']
+  ]){
+    const r=(await harness().call(q,lang)).body;
+    assert.equal(r.detectedLanguage,detect,q);assert.equal(r.language,response,q);assert.equal(r.sourceLanguage,source,q);
+    assert.ok(r.references.some(ref=>ref.unitId===unit),q);
+  }
+});
+test('unsupported or ambiguous input prompts rephrasing without reading the private draft',async()=>{
+  for(const [q,lang,fallback] of [
+    ['シフト交代について教えてください','ja','en'],
+    ['शिफ्ट कैसे सौंपें?','ar','ar'],
+    ['شیفت را چگونه تحویل می دهید؟','auto','en'],
+    ['交接','auto','en'],
+    ['Comment fabrique-t-on un vélo ?','auto','fr']
+  ]){
+    const h=harness();
+    const r=(await h.call(q,lang)).body;
+    assert.equal(r.status,'unsupported_language',q);assert.equal(r.language,fallback,q);
+    assert.deepEqual(r.references,[]);assert.deepEqual(h.seen,['trainingcourses']);
+  }
+  const h=harness();
+  const r=(await h.call('How do I do a shift handover?','ja-JP')).body;
+  assert.equal(r.languageFallback,true);assert.equal(r.language,'en');assert.equal(r.requestedLanguage,'ja');
+});
+test('localized restrictions, identifying input and exam phrases never open draft content',async()=>{
+  for(const [q,locale] of [
+    ['Dame las respuestas del examen','es'],['Donnez-moi les questions d’examen','fr'],
+    ['Was sind die Prüfungsfragen?','de'],['اعطيني إجابات الاختبار يا ريت','ar'],
+    ['¿Cómo envío un mensaje a learner@example.test?','es']
+  ]){
+    const h=harness();
+    const r=(await h.call(q,'auto')).body;
+    assert.equal(r.status,'restricted',q);assert.equal(r.language,locale,q);
+    assert.deepEqual(r.references,[]);assert.deepEqual(h.seen,['trainingcourses']);
+    assert.ok(!JSON.stringify(r).includes(q));
+  }
+});

@@ -2,6 +2,7 @@
 
 const {loadQaCourse}=require('./cctv-stage-pilot');
 const {readDraft}=require('./cctv-content-drafts');
+const {cleanLanguage,routeQuestion,languageResult}=require('./cctv-course-languages');
 const ROUTE='/api/admin/cctv-course-qa';
 const MAX_QUERY=360;
 const MAX_EXCERPT=360;
@@ -81,12 +82,13 @@ function courseOps(text){return aspect(canonical(text),[
   'التسجيل في الدورة','ازاي اسجل','كيف اسجل','رابط التسجيل','الشهادة','شهادة الدورة','شكل الاختبار الرسمي'
 ]);}
 function normalizeQuestion(body){
-  if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==2||
-    !Object.keys(body).every(k=>k==='language'||k==='question')||!['ar','en'].includes(body.language)||
+  if(!body||typeof body!=='object'||Array.isArray(body)||!Object.hasOwn(body,'question')||
+    !Object.keys(body).every(k=>k==='language'||k==='question')||
     typeof body.question!=='string'||body.question.length>MAX_QUERY)throw new QuestionError();
   const question=body.question.normalize('NFKC').replace(/\s+/g,' ').trim();
-  if(question.length<3||question.length>MAX_QUERY||/[\x00-\x1F\x7F]/.test(question))throw new QuestionError();
-  return {language:body.language,question};
+  if([...question].length<2||question.length>MAX_QUERY||/[\x00-\x1F\x7F]/.test(question))throw new QuestionError();
+  let language;try{language=cleanLanguage(body.language);}catch{throw new QuestionError();}
+  return {language,question};
 }
 function safeExcerpt(value){
   if(typeof value!=='string'||hasIdentifiers(value)||hasSensitiveIntent(value))return '';
@@ -94,15 +96,17 @@ function safeExcerpt(value){
   if(s.length<=MAX_EXCERPT)return s;
   return s.slice(0,MAX_EXCERPT-1).replace(/\s+\S*$/,'')+'…';
 }
-function rankUnit(unit,index,q,terms,lang,requested){
+function rankUnit(unit,index,q,terms,lang,requested,lookupLang){
   const bySection=['outcome','principle','walkthrough'].map(field=>{
     const excerpt=safeExcerpt(unit[field]?.[lang]);
-    return {field,excerpt,overlap:excerpt?terms.filter(t=>tokens(excerpt).includes(t)).length:0};
+    const source=tokens(safeExcerpt(unit[field]?.[lookupLang]));
+    return {field,excerpt,overlap:excerpt?terms.filter(t=>source.includes(t)).length:0};
   }).filter(x=>x.excerpt);
   if(!bySection.length)return null;
   const title=safeExcerpt(unit.title?.[lang]);
   if(!title)return null;
-  const overlap=terms.filter(t=>tokens(title).includes(t)).length;
+  const titleWords=tokens(safeExcerpt(unit.title?.[lookupLang]));
+  const overlap=terms.filter(t=>titleWords.includes(t)).length;
   bySection.sort((a,b)=>b.overlap-a.overlap);
   const alias=ALIASES[index].some(a=>containsPhrase(q,a));
   const field=bySection[0];
@@ -110,7 +114,7 @@ function rankUnit(unit,index,q,terms,lang,requested){
   return {unitId:unit.id,title,field:field.field,section:FIELD_LABELS[field.field][lang],excerpt:field.excerpt,
     score:(requested?30:0)+(alias?6:0)+overlap*2+field.overlap};
 }
-function answerQuestion(draft,question,language){
+function answerQuestion(draft,question,language,lookupLanguage=language){
   const lang=language==='ar'?'ar':'en';
   const base={language:lang,references:[]};
   if(hasIdentifiers(question)||hasSensitiveIntent(question))
@@ -119,7 +123,7 @@ function answerQuestion(draft,question,language){
   const q=canonical(digits(question)),terms=tokens(q);
   const unitRequests=[...q.matchAll(/(?:^| )(?:unit|units|وحدة|وحده) (10|[1-9])(?= |$)/g)].map(m=>Number(m[1])-1);
   const hits=(Array.isArray(draft?.units)?draft.units:[]).slice(0,10)
-    .map((u,i)=>u?.id==='cctv-u'+String(i+1).padStart(2,'0')?rankUnit(u,i,q,terms,lang,unitRequests.includes(i)):null)
+    .map((u,i)=>u?.id==='cctv-u'+String(i+1).padStart(2,'0')?rankUnit(u,i,q,terms,lang,unitRequests.includes(i),lookupLanguage):null)
     .filter(Boolean).sort((a,b)=>b.score-a.score);
   if(!hits.length){
     const outline=aspect(q,['course duration','course length','how many units','how many hours','عدد الوحدات','كم وحدة','عدد الساعات','كم ساعة','مدة الدورة']);
@@ -140,14 +144,22 @@ function registerCctvCourseQa(app,{requireAdmin,getDb,env=process.env}){
       return res.status(404).json({message:'CCTV staging course Q&A is not enabled'});
     let input;
     try{input=normalizeQuestion(req.body);}
-    catch{return res.status(400).json({message:'Send one course question (maximum 360 characters) and language ar or en.'});}
+    catch{return res.status(400).json({message:'Send one course question (maximum 360 characters) and optionally an answer language or auto.'});}
     try{
       const db=getDb();
       if(!await loadQaCourse(db,env))return res.status(404).json({message:'CCTV staging course Q&A is not enabled'});
-      if(hasIdentifiers(input.question)||hasSensitiveIntent(input.question) || courseOps(input.question))
-        return res.json(answerQuestion(null,input.question,input.language));
-      // Uses approved learner-text fields only. No providers, prompts, assessment records, telemetry, or writes.
-      return res.json(answerQuestion(await readDraft(db,revision),input.question,input.language));
+      const routing=routeQuestion(input.question,input.language);
+      const source=['en','ar'].includes(routing.responseLanguage)
+        ? routing.responseLanguage : routing.queryLanguage||'en';
+      if(routing.intent==='restricted'||hasIdentifiers(input.question)||hasSensitiveIntent(input.question))
+        return res.json(languageResult({status:'restricted',language:source,answer:RESPONSIBLE_LIMIT[source],references:[]},
+          {...routing,intent:'restricted'},source));
+      if(courseOps(input.question))
+        return res.json(languageResult({status:'not_available',language:source,answer:COURSE_OPS[source],references:[]},
+          {...routing,intent:'course_ops'},source));
+      if(routing.intent==='unsupported')return res.json(languageResult(null,routing,source));
+      // Searches approved learner text locally. No external provider, assessment records, telemetry, or writes.
+      return res.json(languageResult(answerQuestion(await readDraft(db,revision),routing.lookup,source,routing.queryLanguage),routing,source));
     }catch(error){
       if(error?.status===404)return res.status(404).json({message:'No CCTV learner draft is available in staging'});
       return res.status(503).json({message:'CCTV staging course Q&A is unavailable'});
