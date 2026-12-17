@@ -10,9 +10,16 @@ This endpoint does deterministic retrieval; it does not use a model, external se
 {"language":"ar","question":"إزاي أوثّق الطابع الزمني عند تسليم الوردية؟"}
 ```
 
-Accepted languages: `ar` and `en`. Only one question up to 360 characters. The route responds with short related learner excerpts and unit, section, content version and revision references. It may cite multiple units. A relevant quote may not fully answer the question. It returns graceful uncertainty for insufficient matches and does not invent a response. It can state the draft's 10 units and 40 planned hours, but cannot confirm a schedule, registration, official test format, credentials or certificates.
+Send one Unicode question up to 360 characters. Omit `language` or use `auto` for language detection, or supply a response-language BCP 47 tag such as `ar-EG`, `en-GB`, or `es-MX`. Question-language detection is independent of the requested response language. The route responds with short related learner excerpts and unit, section, content version and revision references. It may cite multiple units. A relevant quote may not fully answer the question. It returns graceful uncertainty for insufficient matches and does not invent a response. It can state the draft's 10 units and 40 planned hours, but cannot confirm a schedule, registration, official test format, credentials or certificates.
 
 Questions stay inside the staging service in memory and are not echoed, saved or logged by the handler. Identifying patterns, links, requests for real footage, tests/keys and security-control bypasses are filtered conservatively; no pattern filter detects every possible identifying phrase, so send only non-identifying course questions. No requests or answers go to a model. The app rejects restricted input before reading the learner draft. Returned passages come from title, outcome, principle and walkthrough only, capped to 360 characters each (at most three). Render all answers and excerpts as text, never HTML. The application emits `Cache-Control: no-store`.
+
+## What language support means in this draft
+
+- The draft accepts Unicode, but does not claim to understand all languages or dialects. It recognizes Arabic and English course phrasing plus common tested Egyptian, Gulf, Levantine, and Maghrebi examples. Arabic-script questions with insufficient signals, including unrecognized dialects, may need rephrasing.
+- Fixed French, Spanish, and German course-term bridges help find relevant passages. They are not full translation or general conversation. The response can show a localized notice while the cited excerpts stay in their original Arabic or English. For unfamiliar inputs, it asks the reader to try Arabic or English instead of inventing an answer.
+- Response metadata reports `detectedLanguage` (`und` when no language is confidently matched), `requestedLanguage`, effective `language`, `languageFallback`, and `sourceLanguage` when applicable. An unsupported requested response language falls back to a known language rather than assuming a translation. A source language note flags mixed-language display.
+- Local exam/footage refusal cues cover tested Arabic, English, French, Spanish, and German phrases, not every wording. Unrecognized questions do not load the draft. No response can include the exercise collection or an assessment record.
 
 ## Separately authorized stage acceptance
 
