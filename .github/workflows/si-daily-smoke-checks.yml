@@ -47,7 +47,9 @@ jobs:
           node --check /tmp/si-admin-inline.js
       - name: Verify certificate issuance and links across all courses
         id: certificates
-        run: node scripts/verify_certificate_routes.js
+        run: |
+          node scripts/verify_certificate_routes.js
+          node --test backend/cctv-stage-pilot.test.js
       - name: Check public frontend
         id: frontend
         shell: bash

@@ -357,7 +357,8 @@ html,body{background:#0B1F33}
 (async function(){
 const query=new URLSearchParams(location.search);
 const traffic=query.get('traffic')==='1';
-const API=traffic?window.SI_TRAFFIC_API:((window.APP_CONFIG&&window.APP_CONFIG.API_BASE)||'https://security-instructor.onrender.com');
+const cctvQa=!traffic&&location.hostname==='si-staging-ui.onrender.com'&&query.get('stagingCctv')==='1';
+const API=traffic?window.SI_TRAFFIC_API:(cctvQa?window.SI_STAGING_API_ORIGIN:((window.APP_CONFIG&&window.APP_CONFIG.API_BASE)||'https://security-instructor.onrender.com'));
 const id=query.get('id');
 function fail(msg){
   const certificate=document.getElementById('certificate');
@@ -398,6 +399,7 @@ try{
   const raw=await r.text();let d;
   try{d=JSON.parse(raw)}catch{throw new Error('Certificate service returned an invalid response')}
   if(!r.ok)throw new Error(d.message||'Certificate not found');
+  if(cctvQa&&(d.courseId!=='CRS-CCTV-001'||d.certificateId!==id||d.verificationStatus!=='valid'))throw new Error('CCTV staging certificate could not be verified');
   if(traffic&&(!d.valid||d.courseId!=='CRS-TRAFFIC-001'||d.certificateId!==id))
     throw new Error('Traffic certificate could not be verified');
   const text=(v,f='—')=>v===null||v===undefined||String(v).trim()===''?f:String(v).trim();
@@ -474,12 +476,13 @@ try{
 
   const verify=new URL(traffic?'traffic-verify.html':'verify.html',location.href);
   if(!traffic)verify.searchParams.set('type','certificate');
+  if(cctvQa)verify.searchParams.set('stagingCctv','1');
   verify.searchParams.set('id',d.certificateId);
   const qrImg=document.createElement('img');qrImg.alt='Certificate verification QR';
   qrImg.src=API+'/api/training-certificates/'+encodeURIComponent(d.certificateId)+'/qr'+(traffic?'':'?v='+Date.now());
   let qrFallbackTried=false;
   qrImg.onerror=function(){
-    if(!traffic&&!qrFallbackTried){qrFallbackTried=true;qrImg.src='https://quickchart.io/qr?size=180&text='+encodeURIComponent(verify.toString());return;}
+    if(!traffic&&!cctvQa&&!qrFallbackTried){qrFallbackTried=true;qrImg.src='https://quickchart.io/qr?size=180&text='+encodeURIComponent(verify.toString());return;}
     const box=document.getElementById('qr');
     box.innerHTML='<span style="font-size:7px;line-height:1.4;color:#0B1F33;padding:2mm">Verification QR unavailable<br>'+String(d.certificateId||'')+'</span>';
   };
