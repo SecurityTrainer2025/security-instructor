@@ -94,7 +94,7 @@ function safeExcerpt(value){
   if(s.length<=MAX_EXCERPT)return s;
   return s.slice(0,MAX_EXCERPT-1).replace(/\s+\S*$/,'')+'…';
 }
-function rankUnit(unit,index,q,terms,lang){
+function rankUnit(unit,index,q,terms,lang,requested){
   const bySection=['outcome','principle','walkthrough'].map(field=>{
     const excerpt=safeExcerpt(unit[field]?.[lang]);
     return {field,excerpt,overlap:excerpt?terms.filter(t=>tokens(excerpt).includes(t)).length:0};
@@ -106,9 +106,9 @@ function rankUnit(unit,index,q,terms,lang){
   bySection.sort((a,b)=>b.overlap-a.overlap);
   const alias=ALIASES[index].some(a=>containsPhrase(q,a));
   const field=bySection[0];
-  if(!alias&&overlap+field.overlap<2)return null;
+  if(!requested&&!alias&&overlap+field.overlap<2)return null;
   return {unitId:unit.id,title,field:field.field,section:FIELD_LABELS[field.field][lang],excerpt:field.excerpt,
-    score:(alias?6:0)+overlap*2+field.overlap};
+    score:(requested?30:0)+(alias?6:0)+overlap*2+field.overlap};
 }
 function answerQuestion(draft,question,language){
   const lang=language==='ar'?'ar':'en';
@@ -116,11 +116,19 @@ function answerQuestion(draft,question,language){
   if(hasIdentifiers(question)||hasSensitiveIntent(question))
     return {...base,status:'restricted',answer:RESPONSIBLE_LIMIT[lang]};
   if(courseOps(question))return {...base,status:'not_available',answer:COURSE_OPS[lang]};
-  const q=canonical(question),terms=tokens(q);
+  const q=canonical(digits(question)),terms=tokens(q);
+  const unitRequests=[...q.matchAll(/(?:^| )(?:unit|units|وحدة|وحده) (10|[1-9])(?= |$)/g)].map(m=>Number(m[1])-1);
   const hits=(Array.isArray(draft?.units)?draft.units:[]).slice(0,10)
-    .map((u,i)=>u?.id==='cctv-u'+String(i+1).padStart(2,'0')?rankUnit(u,i,q,terms,lang):null)
+    .map((u,i)=>u?.id==='cctv-u'+String(i+1).padStart(2,'0')?rankUnit(u,i,q,terms,lang,unitRequests.includes(i)):null)
     .filter(Boolean).sort((a,b)=>b.score-a.score);
-  if(!hits.length)return {...base,status:'not_found',answer:NO_MATCH[lang]};
+  if(!hits.length){
+    const outline=aspect(q,['course duration','course length','how many units','how many hours','عدد الوحدات','كم وحدة','عدد الساعات','كم ساعة','مدة الدورة']);
+    if(outline&&draft?.units?.length===10&&draft.hours===40){
+      return {...base,status:'draft_fact',answer:lang==='ar'?'المسودة بتضم ١٠ وحدات بإجمالي ٤٠ ساعة مخططة؛ ده مش موعد أو عرض تسجيل.':'The draft contains 10 units and 40 planned training hours. This does not confirm a schedule or open registration.',
+        draftReference:{courseId:draft.courseId,revision:draft.revision,contentVersion:draft.contentVersion}};
+    }
+    return {...base,status:'not_found',answer:NO_MATCH[lang]};
+  }
   return {...base,status:'related',answer:FOUND[lang],references:hits.slice(0,3).map(({score,...hit})=>
     ({...hit,revision:draft.revision,contentVersion:draft.contentVersion}))};
 }
