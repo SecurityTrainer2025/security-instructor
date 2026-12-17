@@ -49,7 +49,7 @@ jobs:
         id: certificates
         run: |
           node scripts/verify_certificate_routes.js
-          node --test backend/cctv-stage-pilot.test.js backend/cctv-content-drafts.test.js backend/cctv-unit1-assistant.test.js backend/cctv-course-qa.test.js
+          node --test backend/cctv-stage-pilot.test.js backend/cctv-content-drafts.test.js backend/cctv-unit1-assistant.test.js backend/cctv-course-qa.test.js backend/cctv-learner-gates.test.js
       - name: Check public frontend
         id: frontend
         shell: bash
