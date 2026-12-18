@@ -77,6 +77,19 @@
       return;
     }
     const step=p.nextStep;
+    if(step&&step.component!=='activate'){
+      button($('actions'),'إنشاء كود المتدرب',async()=>{
+        const session=await api(A+'/cctv-qa-learner-sessions/'+id,'POST',{});
+        if(!/^CCTVQA\.[A-Za-z0-9_-]{43}$/.test(session.token))throw Error('لم يتم إنشاء الكود.');
+        let panel=$('learnerAccessCode');
+        if(!panel){panel=add($('lesson'),'section');panel.id='learnerAccessCode';}
+        panel.replaceChildren();
+        add(panel,'p','كود مؤقت لواجهة المتدرب التجريبية فقط. لا تشاركه خارج الاختبار.');
+        const input=add(panel,'input');input.readOnly=true;input.dir='ltr';input.value=session.token;
+        input.setAttribute('aria-label','كود تجربة المتدرب');input.select();
+        const a=add(panel,'a','فتح واجهة المتدرب');a.href='/cctv-qa/participant.html';
+      });
+    }
     if(!step){notice('لا توجد خطوة متاحة.');return;}
     if(step.component==='activate'){
       button($('actions'),'تفعيل المتدرب التجريبي',async()=>{await api(A+'/enrollments/'+id+'/status','PATCH',{status:'active'});await refresh();});
