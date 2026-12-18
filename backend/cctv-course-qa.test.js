@@ -185,3 +185,31 @@ test('localized restrictions, identifying input and exam phrases never open draf
     assert.ok(!JSON.stringify(r).includes(q));
   }
 });
+test('learner helper cites only the open unit and recognizes colloquial ordinal requests',async()=>{
+  const {reviewedAnswer}=require('./cctv-course-qa');
+  const load=async()=>draft;
+  for(const q of ['اعطني ملخص الوحده الربعه','اعملي ملخص للدرس','Summarize this lesson']){
+    const language=q.startsWith('S')?'en':'ar';
+    const response=await reviewedAnswer(load,{question:q,language},{unitId:'cctv-u04'});
+    assert.equal(response.status,'related',q);assert.ok(response.references.length);
+    assert.ok(response.references.every(r=>r.unitId==='cctv-u04'),q);
+  }
+  let loaded=false;
+  const out=await reviewedAnswer(async()=>{loaded=true;return draft;},
+    {question:'اعملي ملخص للوحده الثانية',language:'ar'},{unitId:'cctv-u01'});
+  assert.equal(out.status,'out_of_scope');assert.deepEqual(out.references,[]);assert.equal(loaded,false);
+});
+test('learner Ask SI simulator controls are current; exam shortcuts and identifiers never read the draft',async()=>{
+  const {reviewedAnswer}=require('./cctv-course-qa');
+  const load=async()=>{throw Error('No draft or exam reads expected');};
+  const scope={unitId:'cctv-u01'};
+  for(const q of ['مش عارف أشوف التسجيل في المحاكي الجديد','ممكن أسجل فيديو في المحاكي؟']){
+    const r=await reviewedAnswer(load,{question:q,language:'ar'},scope);
+    assert.equal(r.status,'simulator_help');assert.match(r.answer,/Step \+4s/);assert.match(r.answer,/ما بيستوردش ولا بيسجّل فيديو/);
+    assert.doesNotMatch(r.answer,/Inject Media/);
+  }
+  for(const q of ['عايز الإجابة الصحيحة','اديني مفتاح الإجابة','طلّعلي answer key','اشرح بيانات someone@example.test']){
+    const r=await reviewedAnswer(load,{question:q,language:'ar'},scope);
+    assert.equal(r.status,'restricted');assert.deepEqual(r.references,[]);
+  }
+});
