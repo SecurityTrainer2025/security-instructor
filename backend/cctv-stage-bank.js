@@ -2,7 +2,7 @@
 
 const {randomUUID,randomInt,createHash}=require('node:crypto');
 const {CCTV_CODE,loadQaCourse}=require('./cctv-stage-pilot');
-const {gradeContext,recordGrade,evidenceStep}=require('./cctv-qa-grade-evidence');
+const {gradeContext,recordGrade,recordEvidence,evidenceStep,practicalEvidence,feedbackEvidence}=require('./cctv-qa-grade-evidence');
 const COLLECTION='cctvprivatebanks';
 const ROUTE='/api/admin/cctv-qa-bank-attempts';
 const MAX_BYTES=256*1024;
@@ -196,5 +196,26 @@ function registerCctvStageBank(app,{requireAdmin,getDb,env=process.env,now=Date.
     }
     return res.json(result);
   }));
+  const recordCompletionEvidence=(component,normalize)=>(req,res)=>guarded(req,res,async(db,version,owner,course)=>{
+    if(env.SI_CCTV_QA_GRADE_EVIDENCE!=='true'||env.SI_CCTV_QA_COMPLETION_EVIDENCE!=='true')
+      return res.status(404).json({message:'Completion evidence QA is not enabled'});
+    const enrollmentId=req.params?.enrollmentId;
+    if(typeof enrollmentId!=='string'||!/^ENR-[0-9]{1,16}$/.test(enrollmentId))throw new AttemptError();
+    const evidence=normalize(req.body);
+    if(!evidence)return res.status(400).json({message:'Invalid or incomplete QA evidence'});
+    const step={component};
+    const context=await gradeContext(db,course,enrollmentId,step,version,env);
+    if(!context)return res.status(404).json({message:'Active synthetic CCTV enrollment not found'});
+    if(context.blocked)return conflict(res);
+    const record=await bankRecord(db,version,false);
+    if(!record||record.qaApproved!==true||record.version!==version)
+      return res.status(404).json({message:'No approved private staging bank is available'});
+    if(!await recordEvidence(db,context,step,evidence,now()))return conflict(res);
+    return res.status(201).json({recorded:true,component,...(component==='practical'?{
+      score:evidence.score,criticalFailures:evidence.criticalFailures,passed:evidence.score>=80&&evidence.criticalFailures===0
+    }:{submissionComplete:true})});
+  });
+  app.post(ROUTE+'/enrollments/:enrollmentId/practical',requireAdmin,recordCompletionEvidence('practical',practicalEvidence));
+  app.post(ROUTE+'/enrollments/:enrollmentId/feedback',requireAdmin,recordCompletionEvidence('feedback',feedbackEvidence));
 }
 module.exports={normalizeBank,createAttempt,grade,registerCctvStageBank};
