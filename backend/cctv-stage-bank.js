@@ -3,6 +3,7 @@
 const {randomUUID,randomInt,createHash}=require('node:crypto');
 const {CCTV_CODE,loadQaCourse}=require('./cctv-stage-pilot');
 const {gradeContext,recordGrade,recordEvidence,evidenceStep,practicalEvidence,feedbackEvidence}=require('./cctv-qa-grade-evidence');
+const {BASE:LEARNER_BASE}=require('./cctv-qa-learner-session');
 const COLLECTION='cctvprivatebanks';
 const ROUTE='/api/admin/cctv-qa-bank-attempts';
 const MAX_BYTES=256*1024;
@@ -125,7 +126,7 @@ async function bankRecord(db,version,includeItems){
   return db.collection(COLLECTION).findOne({courseId:CCTV_CODE,version,qaApproved:true},
     {projection:{_id:0,courseId:1,version:1,qaApproved:1,...(includeItems?{packet:1}:{})}});
 }
-function registerCctvStageBank(app,{requireAdmin,getDb,env=process.env,now=Date.now,makeId=randomUUID,random=randomInt}){
+function registerCctvStageBank(app,{requireAdmin,requireLearner,getDb,env=process.env,now=Date.now,makeId=randomUUID,random=randomInt}){
   const attempts=new Map();
   let starts=[],boundStarts=[];
   const expire=t=>{for(const [k,v] of attempts)if(v.expires<=t)attempts.delete(k);starts=starts.filter(x=>x>t-ATTEMPT_WINDOW);boundStarts=boundStarts.filter(x=>x>t-ATTEMPT_WINDOW);};
@@ -150,9 +151,9 @@ function registerCctvStageBank(app,{requireAdmin,getDb,env=process.env,now=Date.
     return res.json({ready:true,version,units:10,lessonItems:50,finalItems:30,public:false});
   }));
   const conflict=res=>res.status(409).json({message:'This assessment step is not available; refresh QA progress'});
-  const openAttempt=bound=>(req,res)=>guarded(req,res,async(db,version,owner,course)=>{
+  const openAttempt=(bound,learner=false)=>(req,res)=>guarded(req,res,async(db,version,owner,course)=>{
     if(bound&&env.SI_CCTV_QA_GRADE_EVIDENCE!=='true')return res.status(404).json({message:'Enrollment-bound QA is not enabled'});
-    const enrollmentId=bound?req.params?.enrollmentId:null;
+    const enrollmentId=learner?req.cctvLearner?.enrollment?.enrollmentId:bound?req.params?.enrollmentId:null;
     if(bound&&(typeof enrollmentId!=='string'||!/^ENR-[0-9]{1,16}$/.test(enrollmentId)))throw new AttemptError();
     const selection=normalizeSelection(req.body),step=evidenceStep(selection),t=now();
     expire(t);
@@ -161,6 +162,7 @@ function registerCctvStageBank(app,{requireAdmin,getDb,env=process.env,now=Date.
     const context=bound?await gradeContext(db,course,enrollmentId,step,version,env):null;
     if(bound&&!context)return res.status(404).json({message:'Active synthetic CCTV enrollment not found'});
     if(context?.blocked)return conflict(res);
+    if(learner&&context?.identity.traineeId!==req.cctvLearner.enrollment.traineeId)return conflict(res);
     const record=await bankRecord(db,version,true);
     if(!record||record.qaApproved!==true||record.version!==version)return res.status(404).json({message:'No approved private staging bank is available'});
     const bank=normalizeBank(record.packet,version);
@@ -168,18 +170,19 @@ function registerCctvStageBank(app,{requireAdmin,getDb,env=process.env,now=Date.
     if(capped())return res.status(429).json({message:'Staging assessment attempt limit reached'});
     const {privateKeys,publicView}=createAttempt(bank,selection,{id:makeId,random});
     const attemptId=makeId(), expires=started+TTL;
-    attempts.set(attemptId,{owner,version,expires,privateKeys,context,enrollmentId,step});
+    attempts.set(attemptId,{owner,version,expires,privateKeys,context,enrollmentId,step,learner});
     (bound?boundStarts:starts).push(started);
     return res.status(201).json({attemptId,expiresAt:new Date(expires).toISOString(),...publicView});
   });
   app.post(ROUTE,requireAdmin,openAttempt(false));
   app.post(ROUTE+'/enrollments/:enrollmentId',requireAdmin,openAttempt(true));
-  app.post(ROUTE+'/:attemptId/grade',requireAdmin,(req,res)=>guarded(req,res,async(db,version,owner,course)=>{
+  const gradeAttempt=(learner=false)=>(req,res)=>guarded(req,res,async(db,version,owner,course)=>{
     const attemptId=req.params?.attemptId;
     if(typeof attemptId!=='string'||!TICKET.test(attemptId))throw new AttemptError();
     expire(now());
     const entry=attempts.get(attemptId);
-    if(!entry||entry.owner!==owner||entry.version!==version)return res.status(404).json({message:'Invalid or expired assessment attempt'});
+    if(!entry||entry.owner!==owner||entry.version!==version||entry.learner!==learner||
+      (learner&&entry.enrollmentId!==req.cctvLearner?.enrollment?.enrollmentId))return res.status(404).json({message:'Invalid or expired assessment attempt'});
     // Consume before validation (and before any await) to deny retries, double submits and answer probing.
     attempts.delete(attemptId);
     const record=await bankRecord(db,version,false);
@@ -195,11 +198,12 @@ function registerCctvStageBank(app,{requireAdmin,getDb,env=process.env,now=Date.
       return res.json({...result,recorded:true});
     }
     return res.json(result);
-  }));
-  const recordCompletionEvidence=(component,normalize)=>(req,res)=>guarded(req,res,async(db,version,owner,course)=>{
+  });
+  app.post(ROUTE+'/:attemptId/grade',requireAdmin,gradeAttempt());
+  const recordCompletionEvidence=(component,normalize,learner=false)=>(req,res)=>guarded(req,res,async(db,version,owner,course)=>{
     if(env.SI_CCTV_QA_GRADE_EVIDENCE!=='true'||env.SI_CCTV_QA_COMPLETION_EVIDENCE!=='true')
       return res.status(404).json({message:'Completion evidence QA is not enabled'});
-    const enrollmentId=req.params?.enrollmentId;
+    const enrollmentId=learner?req.cctvLearner?.enrollment?.enrollmentId:req.params?.enrollmentId;
     if(typeof enrollmentId!=='string'||!/^ENR-[0-9]{1,16}$/.test(enrollmentId))throw new AttemptError();
     const evidence=normalize(req.body);
     if(!evidence)return res.status(400).json({message:'Invalid or incomplete QA evidence'});
@@ -207,6 +211,7 @@ function registerCctvStageBank(app,{requireAdmin,getDb,env=process.env,now=Date.
     const context=await gradeContext(db,course,enrollmentId,step,version,env);
     if(!context)return res.status(404).json({message:'Active synthetic CCTV enrollment not found'});
     if(context.blocked)return conflict(res);
+    if(learner&&context.identity.traineeId!==req.cctvLearner.enrollment.traineeId)return conflict(res);
     const record=await bankRecord(db,version,false);
     if(!record||record.qaApproved!==true||record.version!==version)
       return res.status(404).json({message:'No approved private staging bank is available'});
@@ -217,5 +222,10 @@ function registerCctvStageBank(app,{requireAdmin,getDb,env=process.env,now=Date.
   });
   app.post(ROUTE+'/enrollments/:enrollmentId/practical',requireAdmin,recordCompletionEvidence('practical',practicalEvidence));
   app.post(ROUTE+'/enrollments/:enrollmentId/feedback',requireAdmin,recordCompletionEvidence('feedback',feedbackEvidence));
+  if(requireLearner){
+    app.post(LEARNER_BASE+'/attempts',requireLearner,openAttempt(true,true));
+    app.post(LEARNER_BASE+'/attempts/:attemptId/grade',requireLearner,gradeAttempt(true));
+    app.post(LEARNER_BASE+'/feedback',requireLearner,recordCompletionEvidence('feedback',feedbackEvidence,true));
+  }
 }
 module.exports={normalizeBank,createAttempt,grade,registerCctvStageBank};
