@@ -153,7 +153,15 @@ app.get('/api/admin/cctv-qa-learner-progress/:enrollmentId',requireAdmin,async(r
 });
 require('./admin-runtime.js');
 const port=process.env.PORT||10000;
-const listen=()=>app.listen(port,'0.0.0.0',()=>console.log(`Training API listening on 0.0.0.0:${port}`));
+const cctvLocalUi=process.env.SI_DEPLOYMENT_ENV==='staging'&&process.env.SI_CCTV_LOCAL_QA_UI==='true';
+const listenHost=cctvLocalUi?'127.0.0.1':'0.0.0.0';
+if(cctvLocalUi)app.use('/cctv-qa',(req,res,next)=>{
+  if(!cctvPilot.stagingReady(mongoose.connection.db)||process.env.SI_CCTV_LEARNER_QA!=='true'||
+    process.env.SI_CCTV_QA_GRADE_EVIDENCE!=='true'||process.env.SI_CCTV_QA_COMPLETION_EVIDENCE!=='true')
+    return res.status(404).end();
+  res.set('Cache-Control','no-store');res.set('X-Robots-Tag','noindex, nofollow');next();
+},express.static(require('node:path').join(__dirname,'cctv-local-ui'),{index:'index.html',fallthrough:false,etag:false,lastModified:false,maxAge:0}));
+const listen=()=>app.listen(port,listenHost,()=>console.log(`Training API listening on ${listenHost}:${port}`));
 async function start(){
  const staging=process.env.SI_DEPLOYMENT_ENV==='staging';
  if(!staging)listen();

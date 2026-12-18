@@ -1,0 +1,9 @@
+# Local CCTV QA console
+
+This is a loopback-only admin test interface for synthetic learners. It is not a public learner portal. It is mounted under `/cctv-qa/` only when `SI_CCTV_LOCAL_QA_UI=true` and deployment is staging; that setting binds the API to `127.0.0.1`. Exact staging database and independent CCTV evidence flags are required. Do not set this flag on a hosted service. The API still protects course data, assessment, and account operations with the existing admin session. Frontend session data is kept in memory only.
+
+Use a fresh disposable MongoDB instance bound to 127.0.0.1, a synthetic email/pass only, no outbound mail credentials and no production environment values. Confirm the configured database name is a CCTV-only staging fixture. Provision the approved test-bank revision privately in `cctvprivatebanks`; never commit the bank or learner packet. Start `node server.js` with the QA flags described in the assessment parity note plus the local UI flag. The browser page depends on the private course draft having been imported. For local QA the QR encodes only the loopback verify endpoint; it is not a shareable link.
+
+The optional `backend/scripts/check-cctv-local-qa.cjs` smoke imports the content on an empty staging DB, drives an actual server enrollment, rejects out-of-order and failed steps, proves idempotent no-mail issuance and decodes a PNG QR. It requires backend dependencies plus `jsqr` on the Node module path. Supply `SI_QA_LOCAL_ORIGIN`, `SI_QA_LOCAL_ADMIN_EMAIL`, `SI_QA_LOCAL_ADMIN_PASSWORD`, `SI_QA_LOCAL_CONTENT_FILE`, and `SI_QA_LOCAL_BANK_FILE` privately. The fixtures and passwords must not live in git.
+
+Verified with disposable MongoDB + real HTTP, and with page JavaScript and forms driven through a DOM test against that server. Full browser, phone, owner-approved practical rubric, participant account workflow and isolated hosted release checks remain outstanding.
