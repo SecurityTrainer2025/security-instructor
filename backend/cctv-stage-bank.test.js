@@ -203,3 +203,107 @@ test('bank approval, active enrollment and same attempt ordinal are rechecked at
   const d=await next();qa.enrollment.status='cancelled';assert.equal((await save(d)).code,404);
   assert.equal(qa.rows.length,1);
 });
+
+test('certificate eligibility still requires passed practical and a complete feedback submission after theory',async()=>{
+  let clock=1700000000000;
+  const qa=fixtures(),h=harness({settings:{...boundSettings,SI_CCTV_QA_COMPLETION_EVIDENCE:'true'},qa,clock:()=>++clock});
+  const practical=boundPath+'/practical',feedback=boundPath+'/feedback';
+  const call=(url,body,opts={})=>h.call('POST',url,{enrollmentId,body,...opts});
+  const pass={rubric:'qa-fixture-30-v1',checks:Array(30).fill(2)};
+  const survey={ratings:Array(10).fill(4)};
+  assert.equal((await call(practical,pass,{allowed:false})).code,401);
+  assert.equal((await call(practical,pass)).code,409);
+  assert.equal((await call(feedback,survey)).code,409);
+  for(let i=1;i<=11;i++){
+    const started=await call(boundPath,i<=10?{...selection,unit:i}:{kind:'final',language:'en'});
+    assert.equal(started.code,201);
+    const a=started.body;
+    assert.equal((await h.call('POST',gradePath,{attemptId:a.attemptId,body:right(a)})).body.recorded,true);
+  }
+  const completionEnv={...boundSettings,SI_CCTV_QA_COMPLETION_EVIDENCE:'true'};
+  assert.equal(await pilot.canCompleteQa(h.db,qa.enrollment,completionEnv),false);
+  assert.equal((await call(practical,{...pass,score:100,criticalFailures:0})).code,400);
+  assert.equal((await call(practical,{...pass,checks:Array(29).fill(2)})).code,400);
+  const near={...pass,checks:[...pass.checks]};near.checks[0]=1;
+  assert.deepEqual((await call(practical,near)).body,{recorded:true,component:'practical',score:98.3,criticalFailures:1,passed:false});
+  assert.equal((await call(feedback,survey)).code,409);
+  assert.equal(await pilot.canCompleteQa(h.db,qa.enrollment,completionEnv),false);
+  const exact={...pass,checks:[...pass.checks]};
+  for(const i of [1,2,3,5,6,7])exact.checks[i]=0;
+  assert.deepEqual((await call(practical,exact)).body,{recorded:true,component:'practical',score:80,criticalFailures:0,passed:true});
+  assert.equal(await pilot.canCompleteQa(h.db,qa.enrollment,completionEnv),false);
+  assert.equal((await call(feedback,{ratings:Array(9).fill(4)})).code,400);
+  assert.equal((await call(feedback,{...survey,comment:'should never be written'})).code,400);
+  assert.equal((await call(feedback,survey)).code,201);
+  assert.equal(await pilot.canCompleteQa(h.db,qa.enrollment,completionEnv),true);
+  assert.equal((await call(feedback,survey)).code,409);
+  assert.equal(await pilot.canCompleteQa(h.db,qa.enrollment,{...completionEnv,SI_DEPLOYMENT_ENV:'production'}),false);
+  assert.doesNotMatch(JSON.stringify(qa.rows),/"(ratings|checks|comment|answers)"/);
+});
+test('independent completion-evidence flag is required even with staging grade storage enabled',async()=>{
+  const qa=fixtures(),h=harness({settings:boundSettings,qa});
+  for(const route of [boundPath+'/practical',boundPath+'/feedback'])
+    assert.equal((await h.call('POST',route,{enrollmentId,body:{}})).code,404);
+  assert.equal(qa.rows.length,0);
+});
+
+test('actual certificate issuer and QR/verify handlers with disposable records and real SVG encoder',async t=>{
+  let QR;
+  try{QR=require('qrcode');}catch(error){
+    if(error.code==='MODULE_NOT_FOUND')return t.skip('Install backend dependencies to run the real QR encoder');
+    throw error;
+  }
+  const fs=require('node:fs'),vm=require('node:vm');
+  const qa=fixtures(),h=harness({settings:boundSettings,qa});
+  const enrollment={...qa.enrollment,status:'completed',courseNameEn:pilot.COURSE.nameEn,courseNameAr:pilot.COURSE.nameAr};
+  const trainee={...qa.trainee,traineeId:enrollment.traineeId,englishFirstName:'Synthetic QA',arabicFirstName:'تجربة'};
+  const certs=[],routes=new Map(),db=h.db;
+  const query=(x,p)=>({lean:async()=>x.find(r=>Object.entries(p).every(([k,v])=>r[k]===v))??null});
+  const models={TrainingCertificateEnrollment:[enrollment],TrainingCertificateTrainee:[trainee],TrainingCertificate:certs};
+  const mongoose={Schema:function(){},Types:{ObjectId:{isValid:()=>false}},connection:{db,collection:name=>db.collection(name)},
+    model:name=>({findOne:p=>query(models[name],p),create:async row=>{const saved={...row,verificationStatus:'valid',issuedAt:new Date()};certs.push(saved);return saved;}})};
+  const runtime={...boundSettings,SI_CCTV_QA_COMPLETION_EVIDENCE:'true'};
+  const subjects={
+    './traffic-course-curriculum':{meta:{modules:[]}},
+    './traffic-deployment':{PRODUCTION_FRONTEND:'https://example.invalid',trafficDatabaseMode:()=>runtime.SI_DEPLOYMENT_ENV},
+    './staging-mail.js':{canSendMailTo(){throw Error('No email allowed for CCTV QA');}},
+    './cctv-stage-pilot':{...pilot,stagingReady:db=>pilot.stagingReady(db,runtime),
+      loadQaCourse:db=>pilot.loadQaCourse(db,runtime),canCompleteQa:(db,enrollment)=>pilot.canCompleteQa(db,enrollment,runtime)},
+    express:{application:{get(){},post(){},patch(){}}},mongoose,crypto:require('node:crypto'),qrcode:QR,dotenv:{config(){}}
+  };
+  const ctx={module:{exports:{}},process:{env:runtime},console,
+    require:n=>{assert.ok(Object.hasOwn(subjects,n),n);return subjects[n];},
+    fetch:()=>{throw Error('No certificate emails or external requests allowed');}};
+  const certSrc=fs.readFileSync(require.resolve('./training-certificate-routes'),'utf8');
+  vm.runInNewContext(certSrc,ctx);
+  const {issueForEnrollment,registerTrainingCertificateDirectRoutes}=ctx.module.exports;
+  const get=async (path,id)=>{
+    const res={code:200,headers:{},status(n){this.code=n;return this;},set(k,v){this.headers[k]=v;return this;},
+      type(v){return this.set('Content-Type',v);},json(v){this.body=v;return this;},
+      send(v){this.body=v;return this;},end(){return this;}};
+    await routes.get(path)({params:{certificateId:id},query:{id}},res);
+    return res;
+  };
+  registerTrainingCertificateDirectRoutes({get:(url,handler)=>routes.set(url,handler)});
+  const put=(component,i,extra)=>qa.rows.push({courseId:pilot.CCTV_CODE,traineeId:trainee.traineeId,
+    enrollmentId,policy:POLICY,attempt:1,recordedAt:new Date(1700000000000+i),component,...extra});
+  for(let i=1;i<=10;i++)put('lesson',i,{unitId:'cctv-u'+String(i).padStart(2,'0'),source:'server-graded',questionCount:5,correctCount:4});
+  put('final',11,{source:'server-graded',questionCount:30,correctCount:21});
+  await assert.rejects(issueForEnrollment(enrollmentId),/practical and feedback gates/);
+  put('practical',12,{source:'admin-rubric',score:80,criticalFailures:0});
+  await assert.rejects(issueForEnrollment(enrollmentId),/practical and feedback gates/);
+  assert.equal(certs.length,0);
+  put('feedback',13,{source:'server-feedback',submissionComplete:true});
+  const c=await issueForEnrollment(enrollmentId),id=c.certificateId;
+  assert.equal(c.emailStatus,'qa_suppressed');assert.equal(c.durationHours,40);
+  assert.equal((await issueForEnrollment(enrollmentId)).certificateId,id);assert.equal(certs.length,1);
+  const endpoint='/api/training-certificates/:certificateId',verifyPath='/api/verify/training-certificate';
+  assert.equal((await get(endpoint,id)).code,200);
+  const expected=pilot.STAGING_FRONTEND+'/verify.html?stagingCctv=1&id='+encodeURIComponent(id);
+  const verify=await get(verifyPath,id);assert.equal(verify.body.valid,true);assert.equal(verify.body.verificationUrl,expected);
+  const qr=await get(endpoint+'/qr',id);
+  assert.equal(qr.code,200);assert.equal(qr.headers['Content-Type'],'image/svg+xml');
+  assert.equal(qr.body,await QR.toString(expected,{type:'svg',width:300,margin:2,errorCorrectionLevel:'H',color:{dark:'#0B1F33',light:'#FFFFFF'}}));
+  runtime.SI_DEPLOYMENT_ENV='production';
+  for(const p of [endpoint,endpoint+'/qr',verifyPath])assert.equal((await get(p,id)).code,404);
+});
