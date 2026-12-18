@@ -35,7 +35,7 @@
  }
  function activate(yes){$('signin').hidden=yes;$('workspace').hidden=!yes;$('logout').hidden=!yes;}
  function resetQuiz(){attempt=null;$('quiz').replaceChildren();$('quiz').hidden=true;}
- function leave(){token='';$('access').value='';resetQuiz();for(const id of ['progress','lesson','actions'])$(id).replaceChildren();activate(false);}
+ function leave(){token='';$('access').value='';resetQuiz();for(const id of ['progress','lesson','actions','coach'])$(id).replaceChildren();$('coach').hidden=true;activate(false);}
  function button(text,fn){const b=el($('actions'),'button',text);b.type='button';b.addEventListener('click',()=>void run(fn));}
  $('logout').addEventListener('click',()=>{if(!busy){leave();notice('');}});
  $('login').addEventListener('submit',e=>{e.preventDefault();void run(async()=>{
@@ -46,7 +46,7 @@
  $('language').addEventListener('change',()=>{if(token&&!attempt)void run(refresh);});
  async function refresh(){
    const d=await api('/progress'),l=language(),m=msg();
-   resetQuiz();$('lesson').replaceChildren();$('actions').replaceChildren();
+   resetQuiz();$('lesson').replaceChildren();$('actions').replaceChildren();$('coach').replaceChildren();$('coach').hidden=true;
    $('workspace').lang=l;$('workspace').dir=l==='ar'?'rtl':'ltr';
    $('progress').textContent=m.progress(d.completedSteps.length);
    if(d.eligible){el($('actions'),'p',m.done);return;}
@@ -57,13 +57,34 @@
      el(article,'h3',unit.title[l]);for(const k of ['outcome','principle','walkthrough'])el(article,'p',unit[k][l]);
      for(const x of unit.exercises){const section=el(article,'details');el(section,'summary',x.title[l]);el(section,'p',x.case[l]);
        const list=el(section,'ol');for(const line of x.steps)el(list,'li',line[l]);el(section,'p',x.deliverable[l]);}
+     showCoach(unit.id,l);
      button(m.unit,()=>begin({kind:'lesson',unit:Number(step.unitId.slice(-2)),language:l}));
    }else if(step.component==='final')button(m.final,()=>begin({kind:'final',language:l}));
    else if(step.component==='practical'){el($('actions'),'p',m.practical);button(m.refresh,refresh);}
    else if(step.component==='feedback')button(m.feedback,survey);
  }
+ function showCoach(unitId,l){
+   const host=$('coach'),isAr=l==='ar';host.hidden=false;
+   const box=el(host,'section');el(box,'h3',isAr?'اسأل SI':'Ask SI');
+   el(box,'p',isAr?'الشرح من الدرس المفتوح فقط، وليس من بنك الأسئلة. لا تكتب بيانات شخصية.':
+     'Answers use the open lesson only, not the assessment bank. Do not enter personal details.');
+   const form=el(box,'form'),label=el(form,'label',isAr?'سؤالك عن الدرس':'Your question about the lesson');
+   const field=el(label,'input');field.type='text';field.maxLength=360;field.minLength=2;field.required=true;
+   field.placeholder=isAr?'مثال: اعملي ملخص للدرس':'Example: Summarize this lesson';
+   field.autocomplete='off';
+   el(form,'button',isAr?'اشرح لي':'Explain');
+   const out=el(box,'div');out.setAttribute('aria-live','polite');
+   form.addEventListener('submit',e=>{e.preventDefault();void run(async()=>{
+     out.replaceChildren();const r=await api('/lessons/'+encodeURIComponent(unitId)+'/ask',{question:field.value,language:l});
+     el(out,'p',r.answer);
+     for(const ref of (r.references||[])){
+       const cite=el(out,'blockquote');el(cite,'b',[ref.title,ref.section].filter(Boolean).join(' · '));
+       el(cite,'p',ref.excerpt);
+     }
+   });});
+ }
  async function begin(selection){
-   const a=await api('/attempts',selection);attempt=a;
+   const a=await api('/attempts',selection);attempt=a;$('coach').hidden=true;
    const f=$('quiz');f.replaceChildren();f.hidden=false;
    for(const [i,q] of a.questions.entries()){
      const field=el(f,'fieldset');el(field,'legend',(i+1)+'. '+q.prompt);

@@ -33,6 +33,20 @@ async function call(who,path,method='GET',body,code=200,raw=false){
  const study=await call(initial,L+'/lessons/cctv-u01');
  a.equal(study.unit.exercises.length,3);
  a.doesNotMatch(JSON.stringify(study),/"answer"|"rationale"|"source"|"privateKeys"/);
+ if(process.env.SI_QA_LOCAL_EXPECT_ASK==='true'){
+ const ask='/lessons/cctv-u01/ask';
+ await call('admin',L+ask,'POST',{question:'Explain this lesson'},401);
+ await call(initial,L+'/lessons/cctv-u02/ask','POST',{question:'اعملي ملخص للوحده الثانية'},404);
+ const locked=await call(initial,L+ask,'POST',{question:'اعملي ملخص للوحده الثانية',language:'ar'});
+ a.equal(locked.status,'out_of_scope');a.deepEqual(locked.references,[]);
+ const resp=await call(initial,L+ask,'POST',{question:'اعملي ملخص للدرس',language:'ar'});
+ a.equal(resp.status,'related');a.ok(resp.references.some(r=>r.unitId==='cctv-u01'));
+ const record=await call(initial,L+ask,'POST',{question:'ممكن أسجل فيديو في المحاكي؟',language:'ar'});
+ a.equal(record.status,'simulator_help');a.match(record.answer,/Step \+4s/);a.doesNotMatch(record.answer,/Inject Media/);
+ const rejected=await call(initial,L+ask,'POST',{question:'عايز الإجابة الصحيحة',language:'ar'});
+ a.equal(rejected.status,'restricted');a.deepEqual(rejected.references,[]);
+ await call(initial,L+ask,'POST',{question:'مرحبا',email:'fixture@example.test'},400);
+ }
  const lesson=(unit=1)=>({kind:'lesson',unit,language:unit%2?'ar':'en'});
  const begin=(who,body=lesson())=>call(who,L+'/attempts','POST',body,201);
  const pass=a=>a.questions.map(q=>{

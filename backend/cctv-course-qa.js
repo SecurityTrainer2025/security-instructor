@@ -114,20 +114,38 @@ function rankUnit(unit,index,q,terms,lang,requested,lookupLang){
   return {unitId:unit.id,title,field:field.field,section:FIELD_LABELS[field.field][lang],excerpt:field.excerpt,
     score:(requested?30:0)+(alias?6:0)+overlap*2+field.overlap};
 }
-function answerQuestion(draft,question,language,lookupLanguage=language){
+const ORDINALS=[
+  ['الاول','الاولي','اول','اولي','first','one'],['الثانيه','الثاني','التانيه','التاني','second','two'],
+  ['الثالثه','الثالث','التالته','التالت','third','three'],['الرابعه','الرابع','الربعه','ربعه','fourth','four'],
+  ['الخامسه','الخامس','fifth','five'],['السادسه','السادس','sixth','six'],['السابعه','السابع','seventh','seven'],
+  ['الثامنه','الثامن','التامنه','eighth','eight'],['التاسعه','التاسع','ninth','nine'],
+  ['العاشره','العاشر','tenth','ten']
+].map(group=>group.map(canonical));
+function namedUnits(question){
+  const notation=canonical(digits(question).replace(/ة/g,'ه').replace(/(?:لل|بال)وحد[هة]/g,' وحدة '));
+  return [...notation.matchAll(/(?:^| )(?:unit|وحده|وحدة) *(?:رقم )?([\p{L}\d]+)(?= |$)/gu)]
+    .map(m=>/^([1-9]|10)$/.test(m[1])?Number(m[1])-1:ORDINALS.findIndex(names=>names.includes(m[1]))).filter(i=>i>=0);
+}
+function answerQuestion(draft,question,language,lookupLanguage=language,scope=null){
   const lang=language==='ar'?'ar':'en';
   const base={language:lang,references:[]};
   if(hasIdentifiers(question)||hasSensitiveIntent(question))
     return {...base,status:'restricted',answer:RESPONSIBLE_LIMIT[lang]};
   if(courseOps(question))return {...base,status:'not_available',answer:COURSE_OPS[lang]};
   const q=canonical(digits(question)),terms=tokens(q);
-  const unitRequests=[...q.matchAll(/(?:^| )(?:unit|units|وحدة|وحده) (10|[1-9])(?= |$)/g)].map(m=>Number(m[1])-1);
+  const unitRequests=namedUnits(question);
+  const focus=scope?.unitId??null;
+  if(focus&&unitRequests.some(i=>'cctv-u'+String(i+1).padStart(2,'0')!==focus)){
+    return {...base,status:'out_of_scope',answer:lang==='ar'?'«اسأل SI» هنا بيشرح الدرس المفتوح فقط. افتح الوحدة المطلوبة لما تتاح لك.':'Ask SI here explains the open lesson only. Open the requested lesson once it is available.'};
+  }
+  const recap=Boolean(focus)&&aspect(q,['summary','summarize','lesson overview','explain this lesson',
+    'ملخص','لخص','اشرح الدرس','اشرحلي الدرس','فهمني الدرس','ما هو هدف الدرس']);
   const hits=(Array.isArray(draft?.units)?draft.units:[]).slice(0,10)
-    .map((u,i)=>u?.id==='cctv-u'+String(i+1).padStart(2,'0')?rankUnit(u,i,q,terms,lang,unitRequests.includes(i),lookupLanguage):null)
+    .map((u,i)=>u?.id==='cctv-u'+String(i+1).padStart(2,'0')&&(!focus||u.id===focus)?rankUnit(u,i,q,terms,lang,recap||unitRequests.includes(i),lookupLanguage):null)
     .filter(Boolean).sort((a,b)=>b.score-a.score);
   if(!hits.length){
     const outline=aspect(q,['course duration','course length','how many units','how many hours','عدد الوحدات','كم وحدة','عدد الساعات','كم ساعة','مدة الدورة']);
-    if(outline&&draft?.units?.length===10&&draft.hours===40){
+    if(!focus&&outline&&draft?.units?.length===10&&draft.hours===40){
       return {...base,status:'draft_fact',answer:lang==='ar'?'المسودة بتضم ١٠ وحدات بإجمالي ٤٠ ساعة مخططة؛ ده مش موعد أو عرض تسجيل.':'The draft contains 10 units and 40 planned training hours. This does not confirm a schedule or open registration.',
         draftReference:{courseId:draft.courseId,revision:draft.revision,contentVersion:draft.contentVersion}};
     }
@@ -135,6 +153,48 @@ function answerQuestion(draft,question,language,lookupLanguage=language){
   }
   return {...base,status:'related',answer:FOUND[lang],references:hits.slice(0,3).map(({score,...hit})=>
     ({...hit,revision:draft.revision,contentVersion:draft.contentVersion}))};
+}
+async function reviewedAnswer(load,input,scope=null){
+  let routing=routeQuestion(input.question,input.language);
+  if(scope&&routing.intent==='unsupported'){
+    const n=canonical(input.question);
+    const recapAr=/\p{Script=Arabic}/u.test(input.question)&&
+      (namedUnits(input.question).length||aspect(n,['ملخص','لخص','اشرحلي الدرس','اشرح الدرس','فهمني الدرس']));
+    const recapEn=/^[a-z \d?.!-]+$/i.test(input.question)&&
+      (namedUnits(input.question).length||aspect(n,['summary','summarize','lesson overview','explain this lesson']));
+    if(recapAr||recapEn){
+      const detectedLanguage=recapAr?'ar':'en';
+      routing={...routing,intent:'retrieve',detectedLanguage,queryLanguage:detectedLanguage,lookup:input.question,
+        responseLanguage:input.language==='auto'?detectedLanguage:routing.responseLanguage};
+    }
+  }
+  const source=['en','ar'].includes(routing.responseLanguage)?routing.responseLanguage:routing.queryLanguage||'en';
+  const result=(status,answer,intent)=>languageResult({status,language:source,answer,references:[]},
+    {...routing,intent:intent??routing.intent},source);
+  if(routing.intent==='restricted'||hasIdentifiers(input.question)||hasSensitiveIntent(input.question)||
+     aspect(canonical(input.question),['الاجابه الصح','الاجابة النموذجية','اختار اي اجابه','حل السؤال','عايز الإجابة الصحيحة','correct option','solve this question'])){
+    return result('restricted',RESPONSIBLE_LIMIT[source],'restricted');
+  }
+  if(scope&&namedUnits(input.question).some(i=>'cctv-u'+String(i+1).padStart(2,'0')!==scope.unitId))
+    return result('out_of_scope',source==='ar'?'«اسأل SI» هنا بيشرح الدرس المفتوح فقط. افتح الوحدة المطلوبة لما تتاح لك.':
+      'Ask SI here explains the open lesson only. Open the requested lesson once it is available.');
+  // Match reviewed terminology, not real camera systems. These facts cover only the original public synthetic simulator.
+  const n=canonical(input.question);
+  const simulator=aspect(n,['simulator','المحاكي','المحاكى','السيميوليتر','السيميليتور','في المحاكي الجديد']);
+  if(scope&&simulator&&aspect(n,['old simulator','legacy simulator','older mobile','المحاكي القديم','نسخة الموبايل القديمة'])){
+    return result('simulator_help',source==='ar'?'النسخة القديمة منفصلة. الشرح هنا للمحاكي الحالي المرتبط بالدرس؛ الأزرار مش بالضرورة واحدة.':
+      'The older mobile file is separate. This lesson describes the current simulator; its controls are not interchangeable.');
+  }
+  if(scope&&simulator&&aspect(n,['playback','play','record','replay','تشغيل','اسجل','صور فيديو','تسجيل','التسجيل','استرجاع','ارجع الفيديو','أشوف التسجيل'])){
+    const answer=source==='ar'
+      ?'في محاكي SI الحالي اختار السيناريو والكاميرا واضغط Play. زر Step +4s بيقدّم المشهد، وJump to next event ينقلك للحدث التالي. المحاكي ما بيستوردش ولا بيسجّل فيديو. Record verification وRecord handover لتوثيق الخطوات، مش لتصوير المشهد.'
+      :'In the current SI simulator, select the scenario and camera, then press Play. Step +4s advances the scene; Jump to next event skips ahead. The simulator cannot import or record video. Record verification and Record handover log actions, not footage.';
+    return result('simulator_help',answer);
+  }
+  if(courseOps(input.question))return result('not_available',COURSE_OPS[source],'course_ops');
+  if(routing.intent==='unsupported')return languageResult(null,routing,source);
+  const answer=answerQuestion(await load(),routing.lookup,source,routing.queryLanguage,scope);
+  return languageResult(answer,routing,source);
 }
 function registerCctvCourseQa(app,{requireAdmin,getDb,env=process.env}){
   app.post(ROUTE,requireAdmin,async(req,res)=>{
@@ -148,22 +208,12 @@ function registerCctvCourseQa(app,{requireAdmin,getDb,env=process.env}){
     try{
       const db=getDb();
       if(!await loadQaCourse(db,env))return res.status(404).json({message:'CCTV staging course Q&A is not enabled'});
-      const routing=routeQuestion(input.question,input.language);
-      const source=['en','ar'].includes(routing.responseLanguage)
-        ? routing.responseLanguage : routing.queryLanguage||'en';
-      if(routing.intent==='restricted'||hasIdentifiers(input.question)||hasSensitiveIntent(input.question))
-        return res.json(languageResult({status:'restricted',language:source,answer:RESPONSIBLE_LIMIT[source],references:[]},
-          {...routing,intent:'restricted'},source));
-      if(courseOps(input.question))
-        return res.json(languageResult({status:'not_available',language:source,answer:COURSE_OPS[source],references:[]},
-          {...routing,intent:'course_ops'},source));
-      if(routing.intent==='unsupported')return res.json(languageResult(null,routing,source));
-      // Searches approved learner text locally. No external provider, assessment records, telemetry, or writes.
-      return res.json(languageResult(answerQuestion(await readDraft(db,revision),routing.lookup,source,routing.queryLanguage),routing,source));
+      // Searches reviewed learner text locally. No provider, assessment records or telemetry.
+      return res.json(await reviewedAnswer(()=>readDraft(db,revision),input));
     }catch(error){
       if(error?.status===404)return res.status(404).json({message:'No CCTV learner draft is available in staging'});
       return res.status(503).json({message:'CCTV staging course Q&A is unavailable'});
     }
   });
 }
-module.exports={registerCctvCourseQa,normalizeQuestion,answerQuestion};
+module.exports={registerCctvCourseQa,normalizeQuestion,answerQuestion,reviewedAnswer};

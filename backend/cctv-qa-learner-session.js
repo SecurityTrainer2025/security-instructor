@@ -3,6 +3,7 @@ const {randomBytes,createHash}=require('node:crypto');
 const {CCTV_CODE,loadQaCourse,canRegister}=require('./cctv-stage-pilot');
 const {TRACK,readLearnerProgress}=require('./cctv-learner-gates');
 const {readDraft}=require('./cctv-content-drafts');
+const {normalizeQuestion,reviewedAnswer}=require('./cctv-course-qa');
 const BASE='/api/cctv-qa/learner';
 const COLLECTION='cctvqasessions';
 const ID=/^ENR-[0-9]{1,16}$/;
@@ -90,6 +91,18 @@ function createCctvLearnerSessions({getDb,env=process.env,now=Date.now,newToken=
         return res.json({revision:Number(revision),unit:{id:unit.id,hours:unit.hours,title:unit.title,
           outcome:unit.outcome,principle:unit.principle,walkthrough:unit.walkthrough,exercises:unit.exercises}});
       }catch{return res.status(503).json({message:'CCTV learner content is unavailable'});}
+    });
+    app.post(BASE+'/lessons/:unitId/ask',requireLearner,async(req,res)=>{
+      if(env.SI_CCTV_QA_LEARNER_ASK!=='true')return res.status(404).json({message:'Ask SI is not enabled for QA learners'});
+      let input;
+      try{input=normalizeQuestion(req.body);}catch{return res.status(400).json({message:'Send a question up to 360 characters'});}
+      try{
+        const {db,enrollment,revision}=req.cctvLearner,id=req.params?.unitId;
+        const p=await readLearnerProgress(db,enrollment);
+        const hasLesson=[...p.completedSteps,p.nextStep].some(s=>s?.component==='lesson'&&s.unitId===id);
+        if(!hasLesson)return res.status(404).json({message:'Lesson is not available'});
+        return res.json(await reviewedAnswer(()=>readDraft(db,revision),input,{unitId:id}));
+      }catch{return res.status(503).json({message:'Ask SI is temporarily unavailable'});}
     });
   }
   return {register,requireLearner};
