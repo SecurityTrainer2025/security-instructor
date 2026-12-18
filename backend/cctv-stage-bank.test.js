@@ -4,6 +4,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const pilot=require('./cctv-stage-pilot');
 const {normalizeBank,createAttempt,grade,registerCctvStageBank}=require('./cctv-stage-bank');
+const {TRACK,POLICY,readLearnerProgress}=require('./cctv-learner-gates');
 const latest='bank-fixture-1';
 const path='/api/admin/cctv-qa-bank-attempts';
 const env={SI_DEPLOYMENT_ENV:'staging',SI_CCTV_STAGE_QA:'true',SI_CCTV_LEARNER_QA:'true',
@@ -24,7 +25,7 @@ function packet(){
       })))).flat()};
 }
 function harness({settings=env,dbName=env.SI_TRAFFIC_STAGING_DB_NAME,course=pilot.COURSE,data=packet(),
-  approved=()=>true,clock=()=>0}={}){
+  approved=()=>true,clock=()=>0,qa=null}={}){
   const routes={},seen=[];
   let ids=0;
   const makeId=()=>('00000000-0000-4000-8000-'+(++ids).toString(16).padStart(12,'0'));
@@ -32,6 +33,15 @@ function harness({settings=env,dbName=env.SI_TRAFFIC_STAGING_DB_NAME,course=pilo
   const app={post:(url,...f)=>routes['POST '+url]=f,get:(url,...f)=>routes['GET '+url]=f};
   const db={databaseName:dbName,collection(name){
     if(name==='trainingcourses'){seen.push(name);return{findOne:async()=>course};}
+    if(qa&&name==='enrollments')return{findOne:async q=>Object.entries(q).every(([k,v])=>qa.enrollment[k]===v)?qa.enrollment:null};
+    if(qa&&name==='trainees')return{findOne:async q=>qa.enrollment.traineeId===q.traineeId?qa.trainee:null};
+    if(qa&&name==='cctvlearnercheckresults')return{
+      find:q=>({limit:n=>({toArray:async()=>qa.rows.filter(r=>Object.entries(q).every(([k,v])=>r[k]===v)).slice(0,n)})}),
+      async insertOne(row){
+        if(qa.rows.some(r=>r._id===row._id))throw Object.assign(Error('duplicate'),{code:11000});
+        qa.rows.push(row);return{acknowledged:true};
+      }
+    };
     assert.equal(name,'cctvprivatebanks');
     return{async findOne(query,{projection}){
       assert.deepEqual(query,{courseId:pilot.CCTV_CODE,version:latest,qaApproved:true});
@@ -41,14 +51,14 @@ function harness({settings=env,dbName=env.SI_TRAFFIC_STAGING_DB_NAME,course=pilo
     }};
   }};
   registerCctvStageBank(app,{requireAdmin:auth,getDb:()=>db,env:settings,now:clock,makeId,random:()=>0});
-  async function call(method,url,{allowed=true,token='fixture-session-1',body,attemptId}={}){
+  async function call(method,url,{allowed=true,token='fixture-session-1',body,attemptId,enrollmentId}={}){
     const res={code:200,headers:{},status(c){this.code=c;return this;},set(k,v){this.headers[k]=v;return this;},json(b){this.body=b;return this;}};
     const [middleware,handler]=routes[method+' '+url];
-    const req={allowed,headers:{authorization:'Bearer '+token},body,params:{attemptId}};
+    const req={allowed,headers:{authorization:'Bearer '+token},body,params:{attemptId,enrollmentId}};
     assert.equal(middleware,auth);
     await middleware(req,res,()=>handler(req,res));return res;
   }
-  return{call,seen};
+  return{call,seen,db};
 }
 const selection={kind:'lesson',unit:1,language:'en'};
 const wrong=b=>({answers:b.questions.map(q=>({questionId:q.id,choiceId:q.choices.find(c=>c.text.endsWith('2')).id}))});
@@ -137,4 +147,59 @@ test('revocation and expiry prevent grading; starts have a process cap',async()=
   assert.equal((await h.call('POST',gradePath,{attemptId:expired.attemptId,body:right(expired)})).code,404);
   for(let i=0;i<8;i++)assert.equal((await h.call('POST',path,{body:selection})).code,201);
   assert.equal((await h.call('POST',path,{body:selection})).code,429);
+});
+
+const boundPath=path+'/enrollments/:enrollmentId';
+const gradePath=path+'/:attemptId/grade';
+const enrollmentId='ENR-000001';
+const boundSettings={...env,SI_CCTV_QA_GRADE_EVIDENCE:'true'};
+const fixtures=()=>({enrollment:{courseId:pilot.CCTV_CODE,cctvTrack:TRACK,traineeId:'synthetic-id',enrollmentId,status:'active'},
+  trainee:{email:'fixture@example.test',idNumber:'QA-CCTV-0123456789abcdef01'},rows:[]});
+test('enrollment-bound QA refuses production, disabled writes and non-synthetic, inactive or other enrollments',async()=>{
+  for(const change of [o=>o.enrollment.status='pending',o=>o.enrollment.cctvTrack='other',
+    o=>o.trainee.idNumber='1234',o=>o.trainee.email='other@example.test']){
+    const qa=fixtures();change(qa);
+    const h=harness({settings:boundSettings,qa});
+    assert.equal((await h.call('POST',boundPath,{enrollmentId,body:selection})).code,404);
+    assert.deepEqual(qa.rows,[]);
+  }
+  for(const settings of [env,{...boundSettings,SI_DEPLOYMENT_ENV:'production'}]){
+    const qa=fixtures();assert.equal((await harness({settings,qa}).call('POST',boundPath,{enrollmentId,body:selection})).code,404);
+    assert.deepEqual(qa.rows,[]);
+  }
+});
+test('one active synthetic learner progresses in order; exact persisted aggregates drive the next gate',async()=>{
+  let clock=1700000000000;const qa=fixtures(),h=harness({settings:boundSettings,qa,clock:()=>++clock});
+  const start=(body=selection)=>h.call('POST',boundPath,{enrollmentId,body});
+  const save=(a,answers=right(a),token)=>h.call('POST',gradePath,{attemptId:a.attemptId,body:answers,token});
+  assert.equal((await start({...selection,unit:2})).code,409);
+  assert.equal((await start({kind:'final',language:'ar'})).code,409);
+  const first=(await start()).body;
+  assert.equal((await save(first,right(first),'another-session')).code,404);
+  assert.deepEqual((await save(first,wrong(first))).body,{correct:0,total:5,passed:false,recorded:true});
+  assert.equal((await readLearnerProgress(h.db,qa.enrollment)).nextStep.unitId,'cctv-u01');
+  for(let unit=1;unit<=10;unit++){
+    const started=await start({...selection,unit});assert.equal(started.code,201);
+    assert.equal((await save(started.body)).body.recorded,true);
+  }
+  assert.equal((await readLearnerProgress(h.db,qa.enrollment)).nextStep.component,'final');
+  const final=(await start({kind:'final',language:'ar'})).body;
+  assert.equal((await save(final)).body.total,30);
+  const progress=await readLearnerProgress(h.db,qa.enrollment);
+  assert.equal(progress.eligible,false);assert.equal(progress.nextStep.component,'practical');
+  assert.equal(qa.rows.length,12);assert.equal(qa.rows[1].attempt,2);assert.equal(qa.rows[1].policy,POLICY);
+  assert.doesNotMatch(JSON.stringify(qa.rows),/rationale|answers|choiceId|fixture@example/);
+});
+test('bank approval, active enrollment and same attempt ordinal are rechecked at submit',async()=>{
+  let clock=1700000000000,approved=true;
+  const qa=fixtures(),h=harness({settings:boundSettings,qa,clock:()=>++clock,approved:()=>approved});
+  const start=async()=>(await h.call('POST',boundPath,{enrollmentId,body:selection})).body;
+  const save=b=>h.call('POST',gradePath,{attemptId:b.attemptId,body:right(b)});
+  const a=await start(),b=await start();
+  const results=await Promise.all([save(a),save(b)]);
+  assert.deepEqual(results.map(r=>r.code).sort(),[200,409]);assert.equal(qa.rows.length,1);
+  const next=async()=>(await h.call('POST',boundPath,{enrollmentId,body:{...selection,unit:2}})).body;
+  const c=await next();approved=false;assert.equal((await save(c)).code,404);approved=true;
+  const d=await next();qa.enrollment.status='cancelled';assert.equal((await save(d)).code,404);
+  assert.equal(qa.rows.length,1);
 });
