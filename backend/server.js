@@ -4,6 +4,7 @@ const cctvLearner=require('./cctv-learner-gates');
 const {registerCctvDraftRoutes}=require('./cctv-content-drafts');
 const {registerCctvUnit1Assistant}=require('./cctv-unit1-assistant');
 const {registerCctvCourseQa}=require('./cctv-course-qa');
+const {createCctvLearnerSessions}=require('./cctv-qa-learner-session');
 const {registerCctvStageBank}=require('./cctv-stage-bank');
 const express=require('express');
 const mongoose=require('mongoose');
@@ -125,7 +126,9 @@ app.post('/api/course-registration',(req,res)=>registerCourse(req,res));
 registerCctvDraftRoutes(app,{requireAdmin,getDb:()=>mongoose.connection.db});
 registerCctvUnit1Assistant(app,{requireAdmin,getDb:()=>mongoose.connection.db});
 registerCctvCourseQa(app,{requireAdmin,getDb:()=>mongoose.connection.db});
-registerCctvStageBank(app,{requireAdmin,getDb:()=>mongoose.connection.db});
+const cctvLearnerSessions=createCctvLearnerSessions({getDb:()=>mongoose.connection.db});
+cctvLearnerSessions.register(app,requireAdmin);
+registerCctvStageBank(app,{requireAdmin,requireLearner:cctvLearnerSessions.requireLearner,getDb:()=>mongoose.connection.db});
 function registerCctvSynthetic(req,res,learnerTrack=false){
   if(!cctvPilot.stagingReady(mongoose.connection.db))return res.status(409).json({message:'CCTV QA registration is not enabled'});
   if(learnerTrack&&process.env.SI_CCTV_LEARNER_QA!=='true')return res.status(404).json({message:'CCTV learner QA is not enabled'});
