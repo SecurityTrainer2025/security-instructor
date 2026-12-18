@@ -29,14 +29,14 @@ async function gradeContext(db,course,enrollmentId,step,version,env){
   return {identity,attempt:1+Math.max(0,...numbers),lastRecordedAt:Math.max(0,...times)};
 }
 
-async function recordGrade(db,context,step,version,result,now){
+async function recordEvidence(db,context,step,evidenceFields,now){
   if(!Number.isSafeInteger(now)||now<=context.lastRecordedAt)return false;
   const _id=createHash('sha256').update(JSON.stringify([
     context.identity.courseId,context.identity.enrollmentId,context.identity.traineeId,
     context.identity.policy,step.component,step.unitId??null,context.attempt
   ])).digest('hex');
-  const evidence={_id,...context.identity,...step,attempt:context.attempt,source:'server-graded',
-    bankVersion:version,recordedAt:new Date(now),questionCount:result.total,correctCount:result.correct};
+  const evidence={_id,...context.identity,...step,attempt:context.attempt,
+    recordedAt:new Date(now),...evidenceFields};
   try{
     const saved=await db.collection(collection).insertOne(evidence);
     return saved?.acknowledged===true;
@@ -45,6 +45,26 @@ async function recordGrade(db,context,step,version,result,now){
     throw e;
   }
 }
+const recordGrade=(db,context,step,version,result,now)=>recordEvidence(db,context,step,{
+  source:'server-graded',bankVersion:version,questionCount:result.total,correctCount:result.correct
+},now);
+
+const PRACTICAL_QA_RUBRIC='qa-fixture-30-v1'; // Disposable fixture, not the owner-approved rubric.
+const PRACTICAL_QA_CRITICAL=[0,4,8,12,16,20,24,28];
+function practicalEvidence(body){
+  if(!body||Object.keys(body).length!==2||body.rubric!==PRACTICAL_QA_RUBRIC||
+    !Array.isArray(body.checks)||body.checks.length!==30||
+    !Array.from(body.checks).every(x=>Number.isInteger(x)&&x>=0&&x<=2))return null;
+  const score=Math.round(1000*body.checks.reduce((a,b)=>a+b,0)/60)/10;
+  const criticalFailures=PRACTICAL_QA_CRITICAL.filter(i=>body.checks[i]!==2).length;
+  return {source:'admin-rubric',rubricVersion:PRACTICAL_QA_RUBRIC,score,criticalFailures};
+}
+function feedbackEvidence(body){
+  if(!body||Object.keys(body).length!==1||!Array.isArray(body.ratings)||body.ratings.length!==10||
+    !Array.from(body.ratings).every(x=>Number.isInteger(x)&&x>=1&&x<=5))return null;
+  return {source:'server-feedback',submissionComplete:true};
+}
 const evidenceStep=selection=>selection.kind==='lesson'
   ? {component:'lesson',unitId:UNIT_IDS[selection.unit-1]}:{component:'final'};
-module.exports={gradeContext,recordGrade,evidenceStep};
+module.exports={gradeContext,recordGrade,recordEvidence,evidenceStep,practicalEvidence,feedbackEvidence};
+
