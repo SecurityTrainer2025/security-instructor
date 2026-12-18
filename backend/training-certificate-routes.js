@@ -121,7 +121,16 @@ const isDedicatedTrafficCertificate=cert=>cert.courseId===TRAFFIC_CERT_CODE&&
   (cert.trafficSelfStudy===true||process.env.SI_DEPLOYMENT_ENV==='staging');
 const trafficCertificateBase=()=>trafficDatabaseMode()==='staging'?STAGING_TRAFFIC_FRONTEND:PRODUCTION_FRONTEND;
 const privateCctv=(certificate)=>cctvPilot.isCctv(certificate?.courseId)&&(!cctvPilot.stagingReady(mongoose.connection.db)||process.env.SI_CCTV_LEARNER_QA!=='true');
-const cctvLink=(file,id)=>cctvPilot.STAGING_FRONTEND+'/'+file+'?stagingCctv=1&id='+encodeURIComponent(id);
+const cctvLink=(file,id)=>{
+  if(process.env.SI_DEPLOYMENT_ENV==='staging'&&process.env.SI_CCTV_LOCAL_QA_UI==='true'){
+    const port=String(process.env.PORT||10000);
+    if(/^\d{1,5}$/.test(port)&&Number(port)>0&&Number(port)<=65535){
+      const entry=file==='verify.html'?'/api/verify/training-certificate?id=':'/api/training-certificates/';
+      return 'http://127.0.0.1:'+port+entry+encodeURIComponent(id);
+    }
+  }
+  return cctvPilot.STAGING_FRONTEND+'/'+file+'?stagingCctv=1&id='+encodeURIComponent(id);
+};
 const verifyLink=(id,dedicated,courseId)=>cctvPilot.isCctv(courseId)
  ? cctvLink('verify.html',id)
  : dedicated
