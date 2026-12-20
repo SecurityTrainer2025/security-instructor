@@ -20,12 +20,23 @@
       element.append(en);
     }
 
-    for (const [index, item] of questions.entries()) {
+    function shuffle(items) {
+      const result = [...items];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
+    for (const [index, item] of shuffle(questions).entries()) {
       const fieldset = document.createElement('fieldset');
       const legend = document.createElement('legend');
       appendLanguages(legend, { ar: (index + 1) + '. ' + item.prompt.ar, en: item.prompt.en });
       fieldset.append(legend);
-      item.choices.forEach((choice, choiceIndex) => {
+      // Keep the original index for server grading, not the display position.
+      const choices = item.choices.map((choice, choiceIndex) => ({ choice, choiceIndex }));
+      for (const { choice, choiceIndex } of shuffle(choices)) {
         const label = document.createElement('label');
         const radio = document.createElement('input');
         radio.type = 'radio';
@@ -36,7 +47,7 @@
         appendLanguages(wording, choice);
         label.append(radio, wording);
         fieldset.append(label);
-      });
+      }
       container.append(fieldset);
     }
     status.textContent = '';
@@ -44,7 +55,16 @@
     form.addEventListener('submit', event => {
       event.preventDefault();
       const data = new FormData(form);
-      const answers = Object.fromEntries(questions.map(({id}) => [id, Number(data.get(id))]));
+      const answers = {};
+      for (const { id, choices } of questions) {
+        const value = data.get(id);
+        const index = Number(value);
+        if (value === null || !Number.isInteger(index) || index < 0 || index >= choices.length) {
+          status.textContent = 'أجب عن كل الأسئلة. | Answer all questions.';
+          return;
+        }
+        answers[id] = index;
+      }
       try {
         sessionStorage.setItem('siCctvPreassessment', JSON.stringify(answers));
         location.assign('course-registration.html?course=cctv-operator');
