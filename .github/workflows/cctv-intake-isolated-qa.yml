@@ -1,0 +1,139 @@
+name: CCTV intake | isolated database QA
+on:
+  push:
+    branches:
+      - feat/cctv-intake-preassessment
+    paths:
+      - 'backend/**'
+      - '.github/workflows/cctv-intake-isolated-qa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  unattended-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'quit(db.adminCommand({ping: 1}).ok === 1 ? 0 : 2)'"
+          --health-interval 10s --health-timeout 5s --health-retries 8
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      PORT: '18183'
+      SI_DEPLOYMENT_ENV: staging
+      SI_TRAFFIC_STAGING_DB_NAME: si_cctv_intake_staging_ci
+      MONGODB_URI: mongodb://127.0.0.1:27017/si_cctv_intake_staging_ci
+      SI_CCTV_INTAKE_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install backend dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund --no-package-lock
+          fi
+      - name: Run the actual registration API with ephemeral MongoDB
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const { spawn, once } = (() => ({
+            spawn: require('node:child_process').spawn,
+            once: require('node:events').once,
+          }))();
+          const mongoose = require('mongoose');
+          const { grade, SLUG, COURSE } = require('./cctv-preassessment.js');
+          const uri = 'mongodb://127.0.0.1:27017/si_cctv_intake_staging_ci';
+          assert.equal(process.env.MONGODB_URI, uri);
+          const root = 'http://127.0.0.1:18183';
+          const get = path => fetch(root + path, { signal: AbortSignal.timeout(4000) });
+          const submit = body => fetch(root + '/api/course-registration', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(body), signal: AbortSignal.timeout(4000),
+          });
+          async function stop(child) {
+            if (!child || child.exitCode !== null || child.signalCode !== null) return;
+            const done = once(child, 'exit');
+            child.kill('SIGTERM');
+            await done;
+          }
+          let child;
+          async function start(enabled) {
+            await stop(child);
+            child = spawn(process.execPath, ['server.js'], {
+              env: {
+                PATH: process.env.PATH, NODE_ENV: 'test',
+                PORT: '18183', MONGODB_URI: uri, SI_DEPLOYMENT_ENV: 'staging',
+                SI_TRAFFIC_STAGING_DB_NAME: 'si_cctv_intake_staging_ci',
+                SI_CCTV_INTAKE_ENABLED: String(enabled),
+              },
+              stdio: 'inherit',
+            });
+            for (let i = 0; i < 40; i++) {
+              if (child.exitCode !== null) throw Error('Test API exited before health check');
+              const res = await get('/health').catch(() => null);
+              if (res?.ok) return;
+              await new Promise(resolve => setTimeout(resolve, 250));
+            }
+            throw Error('Test API did not become healthy');
+          }
+          (async () => {
+            try {
+              await start(false);
+              assert.equal((await get('/api/cctv/preassessment')).status, 404);
+              assert.equal((await submit({courseSlug: SLUG})).status, 404);
+              const old = await (await get('/api/courses')).json();
+              assert.ok(old.some(row => row.id === 'CRS-FIRE-001'));
+              assert.equal(old.some(row => row.id === COURSE.id), false);
+              await start(true);
+              const endpoint = await get('/api/cctv/preassessment');
+              assert.equal(endpoint.status, 200);
+              const { questions } = await endpoint.json();
+              assert.equal(questions.length, 10);
+              assert.ok(questions.every(q => q.prompt.ar && q.prompt.en &&
+                q.choices.length === 3 && !Object.hasOwn(q, 'answer')));
+              const allZero = Object.fromEntries(questions.map(q => [q.id, 0]));
+              const expected = grade(allZero);
+              assert.ok(expected > 0 && expected < 10);
+              const fixture = {
+                courseSlug: SLUG, arabicFirstName: 'متدرب', arabicMiddleName: 'اختبار',
+                arabicLastName: 'افتراضي', englishFirstName: 'Fictional',
+                englishMiddleName: 'Test', englishLastName: 'Learner', idType: 'passport',
+                idNumber: 'SYNTHETIC-CCTV-ONLY', mobile: '+10000000000',
+                email: 'cctv-qa@example.invalid', registrationType: 'individual',
+                consent: true,
+              };
+              assert.equal((await submit(fixture)).status, 400);
+              assert.equal((await submit({...fixture, preassessmentAnswers: allZero, consent:false})).status, 400);
+              const result = await submit({...fixture, preassessmentAnswers: allZero});
+              assert.equal(result.status, 201);
+              const { enrollmentId, course } = await result.json();
+              assert.equal(course.id, COURSE.id);
+              await start(true);
+              assert.equal((await submit({...fixture,preassessmentAnswers:allZero})).status, 409);
+              await mongoose.connect(uri);
+              const records = mongoose.connection.db.collection('enrollments');
+              const record = await records.findOne({enrollmentId});
+              assert.ok(record);
+              assert.equal(record.courseId, COURSE.id);
+              assert.equal(record.score, expected);
+              assert.equal(await records.countDocuments({courseId: COURSE.id}), 1);
+              console.log('PASS: registration and server grade survived a process restart in an isolated database.');
+            } finally {
+              await mongoose.disconnect();
+              await stop(child);
+            }
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          JS
