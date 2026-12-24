@@ -1,0 +1,226 @@
+{
+  "courseId": "CRS-CCTV-001",
+  "units": [
+    {
+      "unit": 1,
+      "hours": 3,
+      "title": {
+        "en": "Dummy unit 1",
+        "ar": "وحدة وهمية 1"
+      },
+      "lessonCheckpoints": [
+        {
+          "checkpoint": "foundation-01"
+        },
+        {
+          "checkpoint": "foundation-02"
+        },
+        {
+          "checkpoint": "foundation-03"
+        },
+        {
+          "checkpoint": "foundation-04"
+        },
+        {
+          "checkpoint": "foundation-05"
+        },
+        {
+          "checkpoint": "foundation-06"
+        }
+      ],
+      "exerciseIds": []
+    },
+    {
+      "unit": 2,
+      "hours": 2,
+      "title": {
+        "en": "Dummy unit 2",
+        "ar": "وحدة وهمية 2"
+      },
+      "lessonCheckpoints": [
+        {
+          "checkpoint": "practical-unit-02"
+        }
+      ],
+      "exerciseIds": [
+        "SYN-01",
+        "SYN-02",
+        "SYN-03"
+      ]
+    },
+    {
+      "unit": 3,
+      "hours": 2,
+      "title": {
+        "en": "Dummy unit 3",
+        "ar": "وحدة وهمية 3"
+      },
+      "lessonCheckpoints": [
+        {
+          "checkpoint": "practical-unit-03"
+        }
+      ],
+      "exerciseIds": [
+        "SYN-04",
+        "SYN-05",
+        "SYN-06"
+      ]
+    },
+    {
+      "unit": 4,
+      "hours": 2,
+      "title": {
+        "en": "Dummy unit 4",
+        "ar": "وحدة وهمية 4"
+      },
+      "lessonCheckpoints": [
+        {
+          "checkpoint": "practical-unit-04"
+        }
+      ],
+      "exerciseIds": [
+        "SYN-07",
+        "SYN-08",
+        "SYN-09"
+      ]
+    },
+    {
+      "unit": 5,
+      "hours": 2,
+      "title": {
+        "en": "Dummy unit 5",
+        "ar": "وحدة وهمية 5"
+      },
+      "lessonCheckpoints": [
+        {
+          "checkpoint": "practical-unit-05"
+        }
+      ],
+      "exerciseIds": [
+        "SYN-10",
+        "SYN-11",
+        "SYN-12"
+      ]
+    },
+    {
+      "unit": 6,
+      "hours": 2,
+      "title": {
+        "en": "Dummy unit 6",
+        "ar": "وحدة وهمية 6"
+      },
+      "lessonCheckpoints": [
+        {
+          "checkpoint": "practical-unit-06"
+        }
+      ],
+      "exerciseIds": [
+        "SYN-13",
+        "SYN-14",
+        "SYN-15"
+      ]
+    },
+    {
+      "unit": 7,
+      "hours": 2,
+      "title": {
+        "en": "Dummy unit 7",
+        "ar": "وحدة وهمية 7"
+      },
+      "lessonCheckpoints": [
+        {
+          "checkpoint": "practical-unit-07"
+        }
+      ],
+      "exerciseIds": [
+        "SYN-16",
+        "SYN-17",
+        "SYN-18"
+      ]
+    },
+    {
+      "unit": 8,
+      "hours": 2,
+      "title": {
+        "en": "Dummy unit 8",
+        "ar": "وحدة وهمية 8"
+      },
+      "lessonCheckpoints": [
+        {
+          "checkpoint": "practical-unit-08"
+        }
+      ],
+      "exerciseIds": [
+        "SYN-19",
+        "SYN-20",
+        "SYN-21"
+      ]
+    },
+    {
+      "unit": 9,
+      "hours": 2,
+      "title": {
+        "en": "Dummy unit 9",
+        "ar": "وحدة وهمية 9"
+      },
+      "lessonCheckpoints": [
+        {
+          "checkpoint": "practical-unit-09"
+        }
+      ],
+      "exerciseIds": [
+        "SYN-22",
+        "SYN-23",
+        "SYN-24"
+      ]
+    },
+    {
+      "unit": 10,
+      "hours": 2,
+      "title": {
+        "en": "Dummy unit 10",
+        "ar": "وحدة وهمية 10"
+      },
+      "lessonCheckpoints": [
+        {
+          "checkpoint": "practical-unit-10"
+        }
+      ],
+      "exerciseIds": [
+        "SYN-25",
+        "SYN-26",
+        "SYN-27"
+      ]
+    },
+    {
+      "unit": 11,
+      "hours": 3,
+      "title": {
+        "en": "Dummy unit 11",
+        "ar": "وحدة وهمية 11"
+      },
+      "lessonCheckpoints": [
+        {
+          "checkpoint": "practical-unit-11"
+        }
+      ],
+      "exerciseIds": [
+        "SYN-28",
+        "SYN-29",
+        "SYN-30"
+      ]
+    }
+  ],
+  "practicalAssessment": {
+    "criticalIds": [
+      "SYN-01",
+      "SYN-04",
+      "SYN-08",
+      "SYN-11",
+      "SYN-15",
+      "SYN-19",
+      "SYN-24",
+      "SYN-30"
+    ]
+  }
+}
