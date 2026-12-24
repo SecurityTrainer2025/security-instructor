@@ -37,7 +37,18 @@ function parseFoundation(text){
   assert.equal(items.length,30);
   return items;
 }
-function buildRelease({contentBytes,foundationBytes,bankBytes}){
+function buildRelease({contentBytes,foundationBytes,bankBytes,foundationLearnerBytes}){
+  let foundationLearner=null;
+  if(foundationLearnerBytes){
+    assert.equal(hash(foundationLearnerBytes),manifest.sourceHashes.foundationLearnerContent);
+    foundationLearner=JSON.parse(foundationLearnerBytes);
+    assert.equal(foundationLearner.unit,1);assert.equal(foundationLearner.plannedHours,3);
+    assert.equal(foundationLearner.mode,'theory');
+    assert.deepEqual(foundationLearner.lessons.map(l=>l.checkpoint),manifest.units[0].lessonCheckpoints.map(c=>c.checkpoint));
+    assert.equal(foundationLearner.lessons.reduce((sum,l)=>sum+l.plannedMinutes,0),180);
+    for(const l of foundationLearner.lessons)assert.ok(l.sections.length>=3&&l.objectives.length>=3&&l.glossary.length>=2);
+  }
+
   assert.equal(hash(contentBytes),manifest.sourceHashes.legacyLearnerContent);
   assert.equal(hash(foundationBytes),manifest.sourceHashes.foundationInstructorReview);
   const content=JSON.parse(contentBytes);const old=normalizeImport({...content,expectedRevision:0});
@@ -61,7 +72,7 @@ function buildRelease({contentBytes,foundationBytes,bankBytes}){
       assert.equal(oldUnit.id,u.legacyContentUnitId);
       assert.deepEqual(oldUnit.exercises.map(e=>e.id),u.exerciseIds);
     }
-    return {...u,content:oldUnit?{...oldUnit,hours:u.hours,title:u.title}:null};
+    return {...u,content:oldUnit?{...oldUnit,hours:u.hours,title:u.title}:foundationLearner};
   });
   assert.equal(units.length,11);assert.equal(units.reduce((s,u)=>s+u.hours,0),24);
   assert.equal(allCheckpoints.length,16);assert.equal(ids.length,30);

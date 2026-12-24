@@ -8,7 +8,6 @@ const {COLLECTION}=require('./mongo-store');
 const {BASE}=require('./routes');
 const config={SI_DEPLOYMENT_ENV:'staging',SI_CCTV_24H_QA_ENABLED:'true',SI_CCTV_24H_DB_NAME:'si_cctv_qa_staging'};
 const dbName=config.SI_CCTV_24H_DB_NAME;
-const testId=crypto.randomUUID();
 const admin=crypto.randomBytes(32).toString('base64url');
 const pair=s=>({ar:'اختبار وهمي '+s,en:'Synthetic test '+s});
 const groups=new Map();
@@ -29,7 +28,7 @@ async function launch(){
  await db.collection(COLLECTION).createIndex({digest:1},{unique:true});
  await db.collection(COLLECTION).createIndex({expiresAt:1},{expireAfterSeconds:0});
  const app=createApp({db,release,env:config,adminToken:admin,now:()=>clock});
- server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));url='http://127.0.0.1:'+server.address().port+BASE;
+ server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));url='http://127.0.0.1:'+server.address().port+BASE;config.SI_CCTV_24H_VERIFY_ORIGIN=url.replace(BASE,'');
 }
 async function close(){if(server){await new Promise(r=>server.close(r));server=null;}if(mongo){await mongo.close();mongo=null;}}
 async function call(route,token,body,expected=200){const r=await fetch(url+route,{method:body===undefined?'GET':'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});assert.equal(r.status,expected,'Unexpected HTTP status for '+route);return r.json();}
@@ -72,12 +71,21 @@ async function run(){
   await close();await launch();const cert=await call('/admin/'+a.id+'/sample',admin,{});assert.equal(cert.durationHours,24);assert.equal(cert.trainingTopics.length,11);assert.equal(cert.testingOnly,true);
   await call('/admin/'+a.id+'/sample',a.token,{},401);await call('/admin/'+b.id+'/sample',admin,{},409);
   console.log('PASS actual persisted critical rule and feedback; 24-hour/11-unit synthetic certificate object after restart');
+  assert.equal((await call('/admin/'+a.id+'/sample',admin,{})).certificateId,cert.certificateId);
+  const qr=await fetch(url+'/sample-qr/'+cert.certificateId);assert.equal(qr.status,200);
+  const picture=require('pngjs').PNG.sync.read(Buffer.from(await qr.arrayBuffer()));
+  const decoded=require('jsqr')(Uint8ClampedArray.from(picture.data),picture.width,picture.height);
+  assert.equal(decoded?.data,url+'/verify-sample/'+cert.certificateId);
+  const response=await fetch(decoded.data);assert.equal(response.status,200);
+  const v=await response.json();assert.equal(v.validTrainingCredential,false);assert.equal(v.sampleRecognized,true);assert.equal(v.unitCount,11);assert.equal(v.durationHours,24);
+  console.log('PASS actual QA verification endpoint and decoded PNG QR; not a valid credential');
+
   // Concurrent starts and access expiry, with a separate learner.
   const c=await enroll();const request=()=>fetch(url+'/learner/diagnostic/open',{method:'POST',headers:{authorization:'Bearer '+c.token,'content-type':'application/json'},body:JSON.stringify({language:'ar'})});
   const both=await Promise.all([request(),request()]);assert.equal(both.filter(res=>res.status===200).length,1);assert.ok(both.some(res=>[400,409].includes(res.status)));
   clock+=120*60*60*1000;await call('/learner/status',c.token,undefined,401);
   console.log('PASS actual atomic concurrent ticket gate and 120-hour access expiry');
-  console.log('RESULT 6/6 Atlas-backed HTTP checks passed; fake content only; no live enrollment, public hosting or actual credentials.');
+  console.log('RESULT 7/7 Atlas-backed HTTP checks passed; fake content only; no live enrollment, public hosting or actual credentials.');
  }finally{
   if(!db&&created.length){console.error('Cleanup not verified; automatic TTL remains');}
   if(db&&created.length){const result=await db.collection(COLLECTION).deleteMany({_id:{$in:created}});console.log('Synthetic test rows removed:',result.deletedCount);assert.equal(result.deletedCount,created.length);}

@@ -34,6 +34,20 @@ function makeStore({getDb,release,env=process.env,now=Date.now,ttlMs=120*60*60*1
     if(failure)throw err('Invalid or out-of-sequence learner action',400);
     return result;
   }
+  async function issueSample(id){
+    const row=await resolveAssessor(id);if(row.certificate)return row.certificate;
+    let sample;try{sample=createLocalQaLearner(release,row.state).certificateSample();}catch{throw err('Not eligible for QA sample',409);}
+    const certificate={...sample,certificateId:'SI-QA-CERT-'+randomUUID(),issuedAt:new Date(now()).toISOString(),validTrainingCredential:false};
+    const changed=await coll().updateOne({_id:row._id,policy:POLICY,seq:row.seq,expiresAt:{$gt:new Date(now())}},{$set:{certificate,updatedAt:new Date(now())},$inc:{seq:1}});
+    if(changed.modifiedCount!==1){const retry=await resolveAssessor(id);if(retry.certificate)return retry.certificate;throw err('Concurrent request; reload eligibility',409);}
+    return certificate;
+  }
+  async function verifySample(id){
+    if(typeof id!=='string'||!/^SI-QA-CERT-[a-f0-9-]{36}$/.test(id))throw err('Sample not found',404);
+    const row=await coll().findOne({policy:POLICY,'certificate.certificateId':id});
+    if(!row?.certificate||row.expiresAt<=new Date(now())||row.certificate.validTrainingCredential!==false)throw err('Sample not found',404);
+    return {sampleRecognized:true,validTrainingCredential:false,testingOnly:true,certificateId:row.certificate.certificateId,courseId:row.certificate.courseId,durationHours:row.certificate.durationHours,unitCount:row.certificate.trainingTopics.length,issuedAt:row.certificate.issuedAt};
+  }
   const publicStatus=l=>l.status();
   return {enroll,learnerStatus:async t=>publicStatus(createLocalQaLearner(release,(await resolve(t)).state)),
     outstanding:async t=>createLocalQaLearner(release,(await resolve(t)).state).outstanding(),
@@ -44,7 +58,7 @@ function makeStore({getDb,release,env=process.env,now=Date.now,ttlMs=120*60*60*1
     feedback:async(t,ratings)=>mutate(await resolve(t),l=>{l.submitFeedback(ratings);return {ok:true};}),
     practical:async(id,checks)=>mutate(await resolveAssessor(id),l=>l.submitPractical(checks,'assessor')),
     assessorStatus:async id=>publicStatus(createLocalQaLearner(release,(await resolveAssessor(id)).state)),
-    sample:async id=>{try{return createLocalQaLearner(release,(await resolveAssessor(id)).state).certificateSample();}catch(e){if(e.status)throw e;throw err('Not eligible for QA sample',409);}}
+    sample:issueSample,verifySample
   };
 }
 module.exports={makeStore,qaConfig,POLICY,COLLECTION};

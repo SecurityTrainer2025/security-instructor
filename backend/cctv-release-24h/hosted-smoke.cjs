@@ -16,8 +16,8 @@ child.stdout.on('data',d=>{if(out.length<10000)out+=d;});
 child.stderr.on('data',()=>{}); // never reveal error payloads or secrets
 child.on('error',()=>{result={...result,status:'failed'};});
 child.on('exit',code=>{
- const passed=out.includes('RESULT 6/6 Atlas-backed HTTP checks passed');
+ const passed=out.includes('RESULT 7/7 Atlas-backed HTTP checks passed');
  const removed=out.includes('Synthetic test rows removed: 3');
- result={status:code===0&&passed&&removed?'passed':'failed',passed:passed?6:0,previousBootMarker:out.includes('PASS marker from previous hosted boot persisted'),syntheticRowsRemoved:removed,syntheticOnly:true,hosted:true};
+ result={status:code===0&&passed&&removed?'passed':'failed',passed:passed?7:0,previousBootMarker:out.includes('PASS marker from previous hosted boot persisted'),syntheticRowsRemoved:removed,syntheticOnly:true,hosted:true};
  console.log('Isolated synthetic smoke finished:',result.status);
 });
