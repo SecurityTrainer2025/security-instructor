@@ -16,7 +16,7 @@
 <div class="eyebrow">SECURE ADMIN ACCESS</div><h1>دخول الإدارة</h1><p>استخدم البريد الإداري المعتمد للدخول إلى لوحة إدارة المتدربين والتسجيلات والتقييمات.</p>
 <div class="field"><label>Admin Email / البريد الإداري</label><input id="email" type="email" autocomplete="username" value="Abdallah-Shalaby1@outlook.com"></div>
 <div class="field"><label>Admin Password / كلمة مرور الإدارة</label><input id="password" type="password" autocomplete="current-password"></div>
-<div style="margin-top:18px"><button id="loginBtn" class="btn">دخول / Sign In</button></div><div id="loginMsg" class="msg"></div>
+<div style="margin-top:18px"><button id="loginBtn" class="btn">دخول / Sign In</button> <button id="retrySessionBtn" class="btn alt hidden" type="button">إعادة فحص الجلسة / Retry session</button></div><div id="loginMsg" class="msg" role="status" aria-live="polite"></div>
 <p class="note">ملاحظة: كلمة المرور لا تُحفظ في الموقع، وتُدار من إعدادات الخادم.</p>
 </section>
 <section id="dashboard" class="hidden">
@@ -220,8 +220,73 @@ function refreshChallengeControl(){const done=localStorage.getItem(CH_DONE)==='t
 function resetBrowserChallenge(){localStorage.removeItem(CH_DONE);localStorage.removeItem(CH_SCORE);localStorage.removeItem(CH_ATTEMPT);refreshChallengeControl();toast('تمت إعادة ضبط اختبار الإدارة')}function openAdminChallenge(){resetBrowserChallenge();window.open('../challenge-free.html','_blank','noopener')}
 function showChallengeResults(){const b=document.querySelector('[data-tab="challenge-results"]');if(b){b.click()}else{toast('تبويب نتائج التحدي سيظهر بعد تحميل أدوات الإدارة')}}
 function showDash(email){$('#loginPanel').classList.add('hidden');$('#dashboard').classList.remove('hidden');const q=$('#adminQuickNav');if(q)q.style.display='flex';syncAdminNavigation();$('#signedIn').textContent='تم الدخول باسم: '+email;loadAll();refreshChallengeControl();setTimeout(syncAdminNavigation,1200);syncAdminNavigation()}
-async function check(){if(!token){return}try{const me=await api('/api/admin/me');showDash(me.email);const params=new URLSearchParams(location.search);if(params.get('dashboard')==='1'){setTimeout(()=>{const requested=params.get('tab');const target=requested?document.querySelector('.tab[data-tab="'+CSS.escape(requested)+'"]'):document.querySelector('.tab[data-tab="trainees"]');if(target)target.click();window.scrollTo({top:0,behavior:'smooth'});},1200)}}catch{localStorage.removeItem(tokenKey);token=''}}
-$('#loginBtn').onclick=async()=>{msg('');try{const r=await fetch(API+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('#email').value.trim(),password:$('#password').value})});const d=await r.json();if(!r.ok)throw new Error(d.message||'Login failed');token=d.token;localStorage.setItem(tokenKey,token);showDash(d.email)}catch(e){msg(e.message,true)}};
+// A free Render instance may need about a minute to wake. Only a read-only
+// health probe is retried. Credentials are submitted once, never in a probe.
+const loginButton=$('#loginBtn'),retrySessionButton=$('#retrySessionBtn');
+let connecting=false;
+function setConnecting(value){
+ connecting=value;loginButton.disabled=value;retrySessionButton.disabled=value;
+ loginButton.setAttribute('aria-busy',String(value));
+}
+class AdminConnectionError extends Error{
+ constructor(message,status=0){super(message);this.status=status;}
+}
+const unavailable='تعذّر الاتصال بخادم الإدارة. تحقق من الإنترنت وانتظر قليلًا ثم أعد المحاولة؛ لم تُحذف بياناتك. / Admin server unavailable. Wait and retry.';
+async function adminJsonRequest(path,options={},timeoutMs=30000){
+ const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{
+  const r=await fetch(API+path,{...options,signal:controller.signal,credentials:'omit',cache:'no-store',redirect:'error'});
+  let data;try{data=await r.json()}catch{data=null;}
+  if(!r.ok)throw new AdminConnectionError(r.status===401?'بيانات الدخول غير صحيحة أو انتهت الجلسة. / Invalid credentials or expired session.':r.status===429?'محاولات كثيرة. انتظر قبل المحاولة مرة أخرى. / Too many attempts. Please wait.':unavailable,r.status);
+  if(!data||typeof data!=='object')throw new AdminConnectionError(unavailable);
+  return data;
+ }catch(e){
+  if(e instanceof AdminConnectionError)throw e;
+  throw new AdminConnectionError(unavailable);
+ }finally{clearTimeout(timer);}
+}
+async function waitForAdmin(){
+ const timeouts=[35000,30000,15000];
+ for(let i=0;i<timeouts.length;i++){
+  msg(i===0?'جارٍ الاتصال بخادم الإدارة… / Connecting to admin server…':'الخادم يستعد للعمل، برجاء الانتظار… / Server is waking up; please wait…');
+  try{
+   const health=await adminJsonRequest('/health',{method:'GET'},timeouts[i]);
+   if(health.ok===true)return;
+  }catch(e){if(e.status===429)throw e;}
+  if(i<timeouts.length-1)await new Promise(resolve=>setTimeout(resolve,1500*(i+1)));
+ }
+ throw new AdminConnectionError(unavailable);
+}
+async function check(){
+ if(!token||connecting)return;
+ setConnecting(true);
+ retrySessionButton.classList.add('hidden');
+ try{
+  await waitForAdmin();
+  const me=await adminJsonRequest('/api/admin/me',{headers:{'Authorization':'Bearer '+token}});
+  if(!me.email)throw new AdminConnectionError(unavailable);
+  showDash(me.email);
+  const params=new URLSearchParams(location.search);if(params.get('dashboard')==='1'){setTimeout(()=>{const requested=params.get('tab');const target=requested?document.querySelector('.tab[data-tab="'+CSS.escape(requested)+'"]'):document.querySelector('.tab[data-tab="trainees"]');if(target)target.click();window.scrollTo({top:0,behavior:'smooth'});},1200)}
+ }catch(e){
+  if(e.status===401||e.status===403){localStorage.removeItem(tokenKey);token='';msg('انتهت الجلسة. سجّل الدخول مجددًا. / Session expired. Please sign in.',true);}
+  else{retrySessionButton.classList.remove('hidden');msg(e.message||unavailable,true);}
+ }finally{setConnecting(false);}
+}
+retrySessionButton.onclick=check;
+loginButton.onclick=async()=>{
+ if(connecting)return;
+ const email=$('#email').value.trim(),password=$('#password').value;
+ if(!email||!password){msg('أدخل بريد الإدارة وكلمة المرور. / Enter admin email and password.',true);return;}
+ setConnecting(true);
+ try{
+  await waitForAdmin();
+  msg('تم الاتصال بالخادم. جارٍ تسجيل الدخول… / Server connected. Signing in…');
+  const d=await adminJsonRequest('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  if(typeof d.token!=='string'||!d.token||!d.email)throw new AdminConnectionError(unavailable);
+  token=d.token;localStorage.setItem(tokenKey,token);retrySessionButton.classList.add('hidden');$('#password').value='';showDash(d.email);
+ }catch(e){if(token)retrySessionButton.classList.remove('hidden');msg(e.message||unavailable,true);}
+ finally{setConnecting(false);}
+};
 $('#logoutBtn').onclick=()=>{localStorage.removeItem(tokenKey);token='';location.reload()};
 function fmtNum(v){return Number(v||0).toLocaleString()}
 function renderBars(elId,rows,labelMap){const el=document.getElementById(elId);if(!el)return;const max=Math.max(1,...rows.map(x=>Number(x.count||0)));el.innerHTML=rows.length?rows.map(x=>{const n=Number(x.count||0),label=labelMap?.[x.status]||x.status||x.course||'—';return '<div class="lms-bar-row"><span class="lms-bar-label" title="'+esc(label)+'">'+esc(label)+'</span><span class="lms-bar-track"><span class="lms-bar-fill" style="width:'+Math.max(2,Math.round(n/max*100))+'%"></span></span><span class="lms-bar-value">'+fmtNum(n)+'</span></div>'}).join(''):'<div class="muted">No data / لا توجد بيانات</div>'}
