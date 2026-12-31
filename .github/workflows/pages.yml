@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Verify admin sign-in connectivity before publishing
+        run: node scripts/verify_admin_login_connectivity.cjs
       - name: Verify certificate routes before publishing
         run: node scripts/verify_certificate_routes.js
       - name: Configure Pages
