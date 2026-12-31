@@ -45,6 +45,9 @@ jobs:
           print("PASS | Workshop tab, Staging-only invitation mode, and safety guard are present.")
           PY
           node --check /tmp/si-admin-inline.js
+      - name: Verify admin sign-in connectivity regressions
+        id: admin_connectivity
+        run: node scripts/verify_admin_login_connectivity.cjs
       - name: Verify certificate issuance and links across all courses
         id: certificates
         run: node scripts/verify_certificate_routes.js
@@ -98,7 +101,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          if [ "${{ steps.certificates.outcome }}" != "success" ] || [ "${{ steps.frontend.outputs.failed }}" = "true" ] || [ "${{ steps.api.outputs.failed }}" = "true" ]; then
+          if [ "${{ steps.admin_connectivity.outcome }}" != "success" ] || [ "${{ steps.certificates.outcome }}" != "success" ] || [ "${{ steps.frontend.outputs.failed }}" = "true" ] || [ "${{ steps.api.outputs.failed }}" = "true" ]; then
             echo "## Result: FAIL — investigate the failed checks above" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           else
